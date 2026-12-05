@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<layout format="1" id="console-floor" version="1.0.0">
+  <screen id="console" title="Helm">
+    <vbox>
+      <label id="status" text="Helm"/>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>

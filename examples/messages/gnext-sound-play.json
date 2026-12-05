@@ -1,0 +1,11 @@
+{
+  "message": "GNext.Sound.Play",
+  "body": {
+    "event": "alert",
+    "key": "alert",
+    "params": {
+      "level": "red"
+    },
+    "priority": 8
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "message": "Char.Vitals (snapshot, plain)",
+  "body": {
+    "f": {
+      "hp": 40,
+      "maxhp": 60
+    }
+  }
+}

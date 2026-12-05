@@ -1,0 +1,13 @@
+{
+  "message": "GNext.Subscribed",
+  "body": {
+    "subs": [
+      {
+        "pkg": "Char.Vitals",
+        "rate_ms": 1000,
+        "source": "client",
+        "ok": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "message": "Client.Typing.Local.State",
+  "body": {
+    "state": "started"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "message": "GNext.Core.Welcome",
+  "body": {
+    "edition": "1",
+    "server": {
+      "name": "example-server",
+      "version": "1.0"
+    },
+    "features": {
+      "GNext.Cmd": 1,
+      "GNext.Subscribe": 1,
+      "GNext.Layout": 1,
+      "GNext.Integrity": 1
+    },
+    "limits": {
+      "max_body": 16384,
+      "max_subs": 16,
+      "max_cmd_per_s": 10
+    }
+  }
+}

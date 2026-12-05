@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<layout format="1" id="console-immersive" version="1.0.0">
+  <tokens>
+    <token name="color.accent" value="#ff9900"/>
+  </tokens>
+  <screen id="console" title="Helm">
+    <hbox gap="1c">
+      <vbox weight="1" gap="1c">
+        <bar id="hull" value="{@Char.Vitals:hp}" max="{@Char.Vitals:maxhp}"
+             label="Hit points" color="{fn:hullColour}"/>
+        <hbox gap="1c">
+          <button id="alert" label="Red alert" cmd="alert.set" args='{"level":"red"}'>
+            <on event="click" cmd="alert.set" args='{"level":"red"}'/>
+          </button>
+          <button id="hail" label="Hail" cmd="comm.hail"/>
+        </hbox>
+      </vbox>
+      <vbox weight="2">
+        <textport id="text" side="left"/>
+      </vbox>
+    </hbox>
+  </screen>
+</layout>

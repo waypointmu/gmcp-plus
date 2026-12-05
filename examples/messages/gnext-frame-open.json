@@ -1,0 +1,12 @@
+{
+  "message": "GNext.Frame.Open",
+  "body": {
+    "id": "radar",
+    "type": "docked",
+    "content": "terminal",
+    "align": "right",
+    "label": "Radar",
+    "sizeValue": 30,
+    "sizeUnit": "c"
+  }
+}

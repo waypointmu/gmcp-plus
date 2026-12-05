@@ -1,0 +1,7 @@
+{
+  "message": "GNext.Context (pop)",
+  "body": {
+    "rev": 4,
+    "op": "pop"
+  }
+}

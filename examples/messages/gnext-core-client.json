@@ -1,0 +1,12 @@
+{
+  "message": "GNext.Core.Client",
+  "body": {
+    "classes": [
+      "cell"
+    ],
+    "widgets": [
+      "radar"
+    ],
+    "max_body": 16384
+  }
+}

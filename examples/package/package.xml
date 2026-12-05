@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<package id="example-console" version="1.0.0" format="1">
+  <title>Example console</title>
+  <publisher name="Example Games" key="ed25519:4Qm..."/>
+  <requires edition="1" api="1">
+    <feature>GNext.Layout</feature>
+    <feature>GNext.Subscribe</feature>
+  </requires>
+  <subscribe pkg="Char.Vitals"/>
+  <entries>
+    <entry lang="js" file="scripts/main.js" priority="1">
+      <library id="cairn" version="^1.0"/>
+    </entry>
+    <entry lang="lua" file="scripts/main.lua" priority="2">
+      <library id="cairn" version="^1.0" optional="true">
+        <feature name="panels" version="1" optional="true"/>
+      </library>
+    </entry>
+  </entries>
+  <views>
+    <view id="console-immersive" kind="layout" file="layouts/console.layout.xml"
+          audience="all" requires="graphical layout widgets frames"/>
+    <view id="console-panels" kind="widgets" file="layouts/console-panels.xml"
+          audience="all" requires="cell ansi16 widgets"/>
+    <view id="console-panels-alt" kind="widgets" file="layouts/console-panels-alt.xml"
+          audience="client" for="ExampleClient"/>
+    <view id="console-floor" kind="widgets" file="layouts/console-floor.xml"
+          audience="all" requires=""/>
+  </views>
+  <permission name="store.write" reason="Remember your window layout"/>
+</package>

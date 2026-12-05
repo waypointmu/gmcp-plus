@@ -1715,7 +1715,14 @@ A client with no ANSI bit has colour tier `mono` (section 6.14).
 | Textport transition, terminal | 150 to 250 ms, four steps | Section 6.13 |
 | Controls | `F3` (expand), `F4` (screen-off), rebindable | Section 6.13 |
 
-## Appendix H. Glossary
+## Appendix H. Examples
+
+The `examples/` folder in this repository holds reference files that follow the rules
+above: a complete package (`examples/package/`), one JSON file per wire message
+(`examples/messages/`), and a byte-level handshake and subscription (`examples/wire.md`).
+They are examples, not conformance tests (open question O7).
+
+## Appendix I. Glossary
 
 - **Package.** A signed archive (`.gnpk`, or `.wpk`) with a `package.xml` manifest.
 - **Layout.** A description of what a screen looks like: frames, widgets and bindings

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<layout format="1" id="console-panels-alt" version="1.0.0">
+  <screen id="console" title="Helm">
+    <vbox gap="1c">
+      <bar id="hull" value="{@Char.Vitals:hp}" max="{@Char.Vitals:maxhp}" label="HP"/>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>

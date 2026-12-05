@@ -1,0 +1,14 @@
+{
+  "message": "Client.Media.Play",
+  "body": {
+    "name": "80_Blacksmith_Shoppe.mp3",
+    "url": "https://example.org/media/",
+    "type": "music",
+    "tag": "environment",
+    "volume": 25,
+    "fadein": 5000,
+    "loops": 3,
+    "key": "area-background-music",
+    "caption": "Blacksmith hammering"
+  }
+}

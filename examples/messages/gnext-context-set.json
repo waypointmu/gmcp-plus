@@ -1,0 +1,18 @@
+{
+  "message": "GNext.Context (set, on resync)",
+  "body": {
+    "rev": 5,
+    "op": "set",
+    "stack": [
+      {
+        "type": "room",
+        "id": "bridge"
+      },
+      {
+        "type": "console",
+        "id": "helm",
+        "view": "console-immersive"
+      }
+    ]
+  }
+}

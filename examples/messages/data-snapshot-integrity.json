@@ -1,0 +1,10 @@
+{
+  "message": "Char.Vitals (snapshot, integrity on)",
+  "body": {
+    "q": 4294967297,
+    "f": {
+      "hp": 40,
+      "maxhp": 60
+    }
+  }
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+  <g id="hull-body"><rect x="10" y="30" width="180" height="40" rx="8" fill="#2a3e6a"/></g>
+  <g id="port-nacelle"><rect x="10" y="10" width="40" height="16" fill="#5fd3e0"/></g>
+  <g id="starb-nacelle"><rect x="150" y="10" width="40" height="16" fill="#5fd3e0"/></g>
+</svg>
