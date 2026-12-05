@@ -661,10 +661,17 @@ implementation.
   the helpers a package needs to draw a layout. A cairn version fixes the names,
   arguments and behaviour of every module it contains. Two clients that ship the
   same cairn version draw the same widgets the same way.
-- **Implementations.** cairn is implemented per language (Lua and JavaScript) and
-  per platform. Each implementation binds to the client's host ABI (section 7.10)
-  and draws with that platform's own code. The implementations differ in how they
-  draw, not in what they do.
+- **Suggested library.** cairn is the library we suggest every client use. A client
+  that uses it gets the same behaviour, and the same packages, as every other client
+  that uses it.
+- **Porting.** A client on any platform SHOULD port cairn's interface to its own
+  drawing code. The port keeps the module names, arguments and behaviour of the
+  interface version, and draws each widget with the platform's own code. Ports
+  differ in how they draw, not in what they do.
+- **Host ABI.** Each port binds to that client's own host ABI (section 7.10), the
+  client's internal interface for libraries. A port declares the ABI version it was
+  built against, and the client resolves it as in section 7.10. One port serves one
+  client, and a client's ABI is its own.
 - **Clients.** A client MUST provide cairn, or resolve it as a library package
   (section 7.10). A client that provides a different library MUST still meet
   section 6.5 (fallbacks) and report every widget it cannot draw (section 7.11).
