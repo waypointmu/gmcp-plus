@@ -1,33 +1,41 @@
-# References and credits
+# References
 
-GMCP+ builds on protocols and conventions made by other people. This folder
-records where each one came from, what GMCP+ takes from it, and the source we
-checked.
+This folder holds the reference specs for the protocols GMCP+ builds on or
+supports. It does not hold specs for protocols GMCP+ does not implement.
 
-## Rules for this folder
+## Rules
 
-- Every entry cites a primary source. Where we could not check the source
-  yet, the entry says so in the **Status** column.
-- A protocol we only extend keeps its own name. We don't rename or redefine it.
-- Anything GMCP+ takes as text, a name or a structure is credited in the
-  spec section that uses it, and listed in [sources.md](sources.md).
-- Corrections are welcome: open an issue on this repository.
+- Each entry links to a primary source. Where we have read the source, the
+  entry says so. Where we have not, the entry is marked **To read**.
+- We don't copy third-party spec text into this repository. We link to it,
+  quote only short passages with attribution, and record the licence.
+- A protocol keeps its own name. GMCP+ extends GMCP; it does not rename it.
 
-## Lineage
+## What GMCP+ supports, and the spec for each
 
-| Work | Who | What GMCP+ takes | Entry |
-|---|---|---|---|
-| Telnet option 200 / ATCP | Achaea / Iron Realms; first implemented in cMUD (2008) | The idea of out-of-band game data on a Telnet option | [sources.md](sources.md#atcp) |
-| MSDP | Mud Server Data Protocol (2009) | Typed variables, arrays and tables; the MSDP-over-GMCP convention (MoG) | [sources.md](sources.md#msdp) |
-| GMCP, Telnet option 201 | Iron Realms Entertainment, via the mudstandards.org effort (2010); the ATCP2 draft was renamed GMCP | The wire: `IAC SB GMCP <package> <JSON> IAC SE`, `Core.Hello`, `Core.Supports` | [sources.md](sources.md#gmcp) |
-| Mudlet packages and `Client.GUI` | Mudlet developers | `Client.GUI` auto-install convention, `.mpackage` packaging idea | [sources.md](sources.md#mudlet) |
-| MCMP (`Client.Media`) | Mudlet developers, from MSP | Media events (sound, music, video) advertised with `Core.Supports` | [sources.md](sources.md#mcmp) |
-| MCP 2.1 | MOO/MUCK community | Prior art for out-of-band framing and multiline values; not used on the wire | [sources.md](sources.md#mcp-21) |
-| Pueblo, MXP | Chaco Communications; Zugg | Prior art for in-band markup; the fallback story for old clients | [sources.md](sources.md#markup) |
-| CMCP 0.2 | WaypointMU | An internal precursor, built as a proof of concept and never deployed. GMCP+ takes lessons from it, not its wire packages | this repository's history |
+| Protocol | Role in GMCP+ | Primary spec | Licence | Status |
+|---|---|---|---|---|
+| **GMCP** (Telnet option 201) | The wire: `IAC SB GMCP <package> <JSON> IAC SE`, `Core.Hello`, `Core.Supports` | [Gammon Forum copy](https://www.gammon.com.au/gmcp), adapted from the defunct mudstandards.org page | CC BY 3.0 AU (per the page) | Read |
+| GMCP, dated copy | Core module and an IRE package list (2014) | [Achaea GMCP spec, 2014 PDF](https://www.achaea.com/local/Achaea_GMCP_Spec_20140311.pdf) | Not stated; link only | Read |
+| GMCP history | Lineage ATCP → ATCP2 → GMCP | [TinTin++ GMCP page](https://tintin.sourceforge.io/protocols/gmcp/) | Not stated; link only | Read |
+| **MSDP** (Telnet option 69) | Typed variables, arrays and tables; MSDP over GMCP | [Last Outpost MSDP](https://www.last-outpost.com/LO/protocols/mh/p/msdp.html) | Not stated; link only | Read |
+| **MXP** | Markup for links, sounds and media. The engine decodes it | [Zugg Software MXP spec](https://zuggsoft.com/zmud/mxp.htm) | Copyright removed from v0.1 (per the spec) | Read |
+| MXP design notes | Parser design and the open/secure model | [Gammon design notes](https://gammon.com.au/mushclient/mxp.htm) | Public domain (per the page) | Read |
+| **Pueblo** | In-band markup. The engine decodes it | [uecasm/pueblo](https://github.com/uecasm/pueblo), the open-source continuation | To check | **To read**: find the protocol spec in the repository |
+| **ATCP** (Telnet option 200) | The decoder reads it; GMCP replaced it | [TinTin++ GMCP page](https://tintin.sourceforge.io/protocols/gmcp/), history section | Not stated; link only | Read (history only) |
+| `Client.GUI` | Mudlet's convention for auto-installing a UI package after login. The engine handles it | [MUME GMCP client page](https://www.mume.org/help/gmcp_client), [MUME GMCP core](https://mume.org/help/gmcp_core) | Not stated; link only | Read |
 
-## What is not credited yet
+## Not supported, so not referenced here
 
-Several details came from secondary sources or from our own notes and are not
-checked against a primary source. They stay out of the normative spec until
-they are checked.
+- **MCP 2.1.** Not implemented. The code's `mcp` matches are CMCP, our own
+  internal precursor, not MCP.
+- **MCMP (`Client.Media`).** Not implemented yet. If we add it, its spec goes
+  here first.
+- **Mudlet Base UI and `.mpackage` internals.** Not implemented. Mudlet's own
+  manuals are the reference if we ever do.
+
+## Internal history
+
+CMCP 0.2 was an internal precursor, built as a proof of concept and never
+deployed. GMCP+ takes lessons from it, not its wire packages. It is not an
+external reference.
