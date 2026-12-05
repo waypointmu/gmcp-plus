@@ -563,25 +563,28 @@ fetched only under section 7.9, and a client MUST NOT send credentials with it.
 
 ---
 
-### 6.10 Reference library
+### 6.10 The standard library (cairn)
 
-GMCP+ does not require a library. It defines the contract a library must meet, and
-it names one reference library, **cairn**, which a client MAY use.
+Packages written against GMCP+ need a common set of presentation functions, the
+way C programs need the C standard library. That set is the **standard library**,
+named **cairn**. It is normative in its interface and informative in its
+implementation.
 
-- **cairn** is the suggested standard library for presentation, in Lua and in
-  JavaScript. Its modules are the core widget vocabulary (section 6.4), and it
-  draws the frames and panels of sections 6.8 and 6.9.
-- Clients on different platforms SHOULD implement the same cairn module names and
-  behaviour, so that a package written against cairn works on any client that
-  ships it. A platform port of cairn draws each widget with that platform's own
-  drawing code.
-- A client that does not ship cairn, or that ships a different library, MUST still
-  meet section 6.5 (fallbacks) and report any widget it cannot draw (section 7.11).
+- **Interface.** cairn's modules are specified by version: the core widget
+  vocabulary (section 6.4), the frame and panel calls (sections 6.8 and 6.9), and
+  the helpers a package needs to draw a layout. A cairn version fixes the names,
+  arguments and behaviour of every module it contains. Two clients that ship the
+  same cairn version draw the same widgets the same way.
+- **Implementations.** cairn is implemented per language (Lua and JavaScript) and
+  per platform. Each implementation binds to the client's host ABI (section 7.10)
+  and draws with that platform's own code. The implementations differ in how they
+  draw, not in what they do.
+- **Clients.** A client MUST provide cairn, or resolve it as a library package
+  (section 7.10). A client that provides a different library MUST still meet
+  section 6.5 (fallbacks) and report every widget it cannot draw (section 7.11).
 
-The name cairn is informative. A conforming client needs only the contract in this
-section.
-
----
+A package that needs cairn declares it (section 7.10). The name is the only part of
+this section that is informative: a client needs the interface, not the name.
 
 ---
 
@@ -723,7 +726,7 @@ A server offers packages with `GNext.Package.Offer`:
 - A client reports the outcome with `GNext.Package.State {id, version, state,
   reason?}`, where `state` is `running`, `refused` or `failed`.
 
-### 7.10 Library requirements
+### 7.10 Library requirements and resolution
 
 A package declares the libraries it needs in `package.xml`:
 
@@ -737,26 +740,40 @@ A package declares the libraries it needs in `package.xml`:
 
 | Attribute | Meaning |
 |---|---|
-| `id` | The library's identifier. |
-| `lang` | `lua` or `js`. A library is needed in the language of the entry point that uses it. |
+| `id` | The library's identifier, for example `cairn`. |
+| `lang` | `lua` or `js`. The language of the entry point that uses the library. |
 | `version` | A semver range. |
 | `optional` | `true`: the package still loads without the library, using its fallbacks. |
 
-**Install-time check (normative).** Before a package runs, the client MUST check
-each required library:
+**A library package** is an ordinary `.gpk` archive whose `package.xml` has
+`kind="library"`. It declares what it provides and which host ABI it binds to:
 
-1. If the client has a library with that `id`, `lang` and a version in range, the
-   check passes.
-2. If not, and the library is available as a library package (section 7.1, a
-   package of `kind="library"`), the client MAY offer to install it, under the rules
-   of section 7. The player decides.
-3. If the library is still missing, the client MUST refuse the package with
+```xml
+<package id="cairn-lua" version="1.0.3" format="1" kind="library">
+  <provides id="cairn" lang="lua" version="1.0.3"/>
+  <abi name="host" version="2"/>
+</package>
+```
+
+The **host ABI** is the client's internal interface that a library binds to. The
+client owns it and versions it. GMCP+ requires only that a library name the host
+ABI version it was built against.
+
+**Resolution (normative).** For each required library the client MUST:
+
+1. Look for an installed library that provides the `id` and `lang`, whose version is
+   in range, and whose host ABI version is one the client implements. Use it.
+2. If none is installed, look for a library package that meets the same test, in
+   the client's library sources, and offer to install it. The player decides. A
+   library package is verified, pinned and signed under section 7.6.
+3. If the only matching library declares a host ABI the client does not implement,
+   the client MUST NOT load it. It reports the library as `abi_mismatch`.
+4. If no library meets the requirement, the client MUST refuse the package with
    `GNext.Package.State {state: "refused", reason: "missing_library"}`, unless the
    library is `optional`. An optional library that is missing is not an error.
 
-A library package is an ordinary `.gpk` archive whose `package.xml` has
-`kind="library"`. It is verified, pinned and signed under section 7.6 like any
-other package.
+The client chooses the library. A package MUST NOT name a library file, a URL or a
+host ABI version. It names only the `id`, `lang` and `version` range.
 
 ### 7.11 Reporting what a client cannot do
 
@@ -776,7 +793,7 @@ GNext.Support.Report {"package": "example-vitals",
 |---|---|
 | `package` | The package the items belong to. Optional: omit it for items that belong to the client as a whole. |
 | `items` | List of `{kind, name, reason, lang?}`. `kind` is `widget`, `frame`, `event`, `library`, `package` or `feature`. |
-| `reason` | `unsupported_widget`, `unsupported_frame_type`, `unsupported_content`, `missing_library`, `not_implemented`, `denied`. |
+| `reason` | `unsupported_widget`, `unsupported_frame_type`, `unsupported_content`, `missing_library`, `abi_mismatch`, `not_implemented`, `denied`. |
 
 A client sends `GNext.Support.Report` after the install-time check, and again when
 the set of unsupported items changes. A server MAY use the report to choose
