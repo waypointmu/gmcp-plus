@@ -22,8 +22,12 @@
     </entry>
   </entries>
   <widgets file="widgets/catalogue.xml"/>
+  <routes>
+    <route kind="console" id="bridge" view="bridge"/>
+    <route kind="room" id="bridge" view="bridge"/>
+  </routes>
   <views>
-    <view name="bridge">
+    <view name="bridge" reads="Space.Ship.Status Space.Contacts Space.Nav Space.Damage.Stat Space.Power">
       <layout file="layouts/bridge-gui.layout.xml" requires="graphical layout widgets"/>
       <layout file="layouts/bridge-tui.layout.xml" requires="cell widgets"/>
       <layout file="layouts/bridge-widgets.layout.xml" kind="widgets" requires="widgets"/>

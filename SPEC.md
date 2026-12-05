@@ -2109,6 +2109,7 @@ repository, and GMCP+ takes lessons from them, not their wire names.
 | `GNext.Cmd`, `GNext.Cmd.Reply` | both | 5.1 |
 | `GNext.Package.Offer`, `GNext.Package.State` | both | 7.9 |
 | `GNext.Package.Upload`, `GNext.Package.Upload.Slot`, `GNext.Package.Upload.Deny`, `GNext.Package.Upload.Chunk` | both | 7.14 |
+| `Player.Place` (a data package, subscribed with `GNext.Subscribe`; not a message of its own) | server to client, as data | 4.5 |
 | `GNext.Frame.Support`, `GNext.Frame.Open`, `GNext.Frame.Close` | both | 6.9 |
 | `GNext.Frame.Terminal`, `GNext.Frame.Image` | server to client | 6.9 |
 | `GNext.Frame.Opened`, `GNext.Frame.Closed`, `GNext.Frame.Resized` | client to server | 6.9 |

@@ -44,7 +44,7 @@
     <label anchor="pv6" text="{fn:powerValue6}"/>
     <label anchor="tgl" text="{fn:targetLockText}"/>
     <label anchor="tgl2" text="{fn:shieldsWeaponsText}"/>
-    <viewscreen id="vs" anchor="vs" scene="main" contacts="{@Space.Contacts:contacts}" heading="{@Space.Nav:heading}"/>
+    <viewscreen id="vs" anchor="vs" contacts="{@Space.Contacts:contacts}" heading="{@Space.Nav:heading}"/>
     <textport id="text" anchor="textport"/>
   </screen>
 </layout>

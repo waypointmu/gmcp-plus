@@ -21,7 +21,7 @@ its alert edge, drawn in `art/bridge-frame.svg` with the same palette.
 screen-off key and the rule that nothing covers the text. The alert pill's colours come from
 the client's theme. The layout only supplies the words.
 
-**Gaps this example exposes.** The scene file (`scenes/`) is not yet a specified format
-(section 6.17 is pending), so the viewscreen takes its scene by name only. The text placed
-on an anchor is bound by a function, which is the rule of section 6.2. The CMCP theme's
-motion kinds are the standard effects (section 6.2).
+**Gaps this example exposes.** The viewscreen takes its contacts from the view's `reads`
+packages, as section 6.18 says, and it has no scene file of its own. The text placed on an
+anchor is bound by a function (section 6.2). The motion kinds are the standard effects, and
+the transitions use the names of section 6.17.
