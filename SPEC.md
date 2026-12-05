@@ -1,91 +1,791 @@
-# GMCP+ 1.0: specification outline
+# GMCP+ 1.0
 
-Status: outline only. Each section is a placeholder to be written and reviewed.
+Status: **draft for review.** Sections marked *Open* need a decision. Nothing
+here is final until the owner review is complete.
+
+Licence: MIT. This specification names no product as normative. Implementations
+are named only in informative notes.
+
+Keywords MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119.
+
+---
 
 ## 1. Scope and goals
-- What GMCP+ adds to GMCP 1.0 and what it leaves alone.
-- Neutrality: nothing in this spec names a server or client product.
 
-## 2. Wire layer (GMCP 1.0, unchanged)
-- Telnet option 201 framing, package names, JSON payloads.
-- `Core.Hello`, `Core.Supports.Set`, `Core.Supports.Add`, `Core.Supports.Remove`.
-- Rules a client must follow for packages it does not know (ignore them).
-- Lineage and credit: see [references/README.md](references/README.md) (GMCP and its lineage).
+GMCP+ is a superset of GMCP. It keeps the GMCP wire exactly as GMCP defines it,
+and adds, on top of it:
 
-### 2.0 Naming and case
-- Package and message names are dotted, and each segment starts with an
-  uppercase letter, as in `Core.Hello` and `Core.Supports.Set`. The mudstandards
-  examples follow this style: [Core](https://mudstandards.org/gmcp/core).
-- Whether this is called CamelCase or TitleCase is a wording choice. The rule
-  is that each segment starts uppercase.
-- Name matching is case-insensitive. The Achaea spec says so for module and
-  message names (see [references/sources.md](references/sources.md)).
-- JSON keys are case-sensitive. **Open:** mudstandards mixes forms (the Core
-  example uses `"Client"` and `"Version"`, its schema uses `"client"` and
-  `"version"`). The spec must choose one and state it.
+1. **Negotiated feature packages** under the `GNext.` namespace: handshake,
+   commands, subscriptions with live data, events, contexts and layouts.
+2. **A declarative presentation layout** (`GNext.Layout`): what a game wants
+   shown, described as data, that any client may draw or degrade.
+3. **A package format**: a signed, sandboxed archive with a `package.xml`
+   manifest, one or more entry points in Lua or JavaScript, and variants for
+   different terminal capabilities.
 
-### 2.1 How this spec reads GMCP 1.0
-- States which GMCP behaviour we rely on and cite the reference text for each.
-- Where GMCP leaves a detail open (for example, an empty payload or a
-  repeated `Core.Supports.Set`), we say how GMCP+ reads it and why.
-- Status: to write. The primary GMCP reference text is not yet linked in
-  [references/sources.md](references/sources.md).
+GMCP+ does not replace GMCP, does not redefine any GMCP package, and does not
+require any particular client library or scripting API.
 
-### 2.2 How Mudlet reads GMCP
-- Describes Mudlet's handling of GMCP messages and its `Client.*` packages,
-  as far as it affects interoperability: `Client.GUI` (auto-install after
-  login), `Client.Media` (MCMP), and `.mpackage` packages.
-- Each Mudlet behaviour is cited from Mudlet's own documentation, not from a
-  summary.
-- Status: to write. Several Mudlet sources are still unverified (see
-  [references/sources.md](references/sources.md)).
+### 1.1 Non-goals
 
-### 2.3 Packages built on GMCP by others
-- Lists packages from other lineages that GMCP+ accepts as aliases, with the
-  condition for each (for example, `Client.GUI` and `Client.Media`).
-- Each entry names its origin and licence in [references/README.md](references/README.md).
+- GMCP+ does not define how a client draws a layout. Libraries do that. A
+  conforming client may draw a layout with any library or none.
+- GMCP+ does not define a scripting API. Packages get whatever API their
+  client offers, within the limits of section 7.
+- GMCP+ does not add a new Telnet option. It runs on option 201.
+- GMCP+ does not define the content of game packages such as `Char.Vitals`;
+  those are defined by their own specifications (section 2.4).
 
-## 3. Negotiation and feature versions
-- The `GNext.Core` handshake: version, feature list, and what a server may send.
-- Versioning per package: each package carries its own version. There is no
-  protocol version number on the wire.
+### 1.2 Design principles
 
-## 4. GNext packages
-- `GNext.Core`: handshake and feature list.
-- `GNext.Cmd`: command catalogue, typed arguments, replies.
-- `GNext.Subscribe`: subscriptions with snapshots, merge patches, sequence and epoch checks, resync.
-- `GNext.Layout`: declarative presentation (regions, widgets, fallbacks).
-- Further packages to be listed as they are specified.
+1. **Additive.** A GMCP-only client sees nothing new. A GNext client only uses
+   what both sides advertise.
+2. **Data, not code, on the wire.** Packages run only from signed archives the
+   client has verified. Nothing executable arrives as a message.
+3. **Degrade, don't fail.** Every feature has a text or panel-list fallback.
+4. **Neutral.** No product name appears in normative text.
 
-## 5. Declarative layout
-- Regions, widgets, theme tokens, responsive hints.
-- A layout is offered in one or more variants (graphical, terminal, panel list).
-- Fallback rules: how a client degrades what it cannot draw.
+---
 
-## 6. Packages
-- The `package.xml` manifest: identity, version, required GNext features, entry points.
-- Entry points: Lua, JavaScript, or both. One entry point per language.
-- Terminal-capability variants: one layout, several capability targets, or
-  separate layouts per capability.
-- Panel-list fallback: a package may offer a plain list of panels or widgets
-  for clients that do not want the full graphical layout, and the client may
-  choose predefined panels or widgets from its own settings instead.
-- Archive: zstd-compressed container with `package.xml` at the root.
-- Signatures (ed25519), hashes (sha256), pinning, and sandbox limits.
+## 2. The wire layer (GMCP, as GMCP+ reads it)
 
-## 7. Permissions and sandboxing
-- What a package may read and do, and when a client must ask.
+### 2.1 Negotiation
 
-## 8. Compatibility
-- Behaviour for clients without GNext.
-- Behaviour for servers without GNext.
-- Alias policy for namespaces introduced by other clients (for example Mudlet's
-  `Client.*` packages): which are accepted as aliases and under what conditions.
+GMCP runs as Telnet option 201 (`0xC9`), negotiated like any other option.
 
-## 9. Open questions
-- Whether Client.GUI and Client.Media are adopted as aliases or re-specified.
-- Final name of the presentation library (the standard names the layout, not
-  the library that draws it).
+```
+Server -> IAC WILL 201       ff fb c9    "I can send GMCP."
+Client -> IAC DO   201       ff fd c9    "Send it."
+```
+
+- GMCP is on when the server has seen `IAC DO 201` after its `IAC WILL 201`,
+  and has not since seen `IAC DONT 201` or `IAC WONT 201`.
+- A client that implements GMCP MUST answer `IAC DO 201` to `IAC WILL 201`.
+- A client SHOULD send `Core.Hello` and `Core.Supports.Set` as its first
+  messages after the option is on (section 2.3).
+
+Reference: the GMCP standard as documented on [mudstandards.org](https://mudstandards.org/category/gmcp)
+and the [Gammon Forum copy](https://www.gammon.com.au/gmcp). GMCP+ takes its
+framing and `Core` rules from there and does not restate them in full.
+
+### 2.2 Framing
+
+```
+IAC SB 201 <body> IAC SE
+body = package-name [ SP json-text ]
+```
+
+1. **Package names** are ASCII and match `^[A-Z][a-z0-9]*(\.[A-Z][a-z0-9]*)*$`,
+   at most 64 bytes. Each segment is one capital letter followed by lowercase
+   letters or digits. Underscores and capitals inside a segment are not allowed.
+   The rule is taken from the CMCP 0.2 precursor (section 13), and it keeps
+   names identical to the names a server generates from its own internal
+   identifiers.
+2. After the name there is either nothing, or one space (`0x20`) and one JSON
+   value (RFC 8259) encoded as UTF-8. A body that ends in trailing spaces has
+   no payload.
+3. **IAC doubling.** Every `0xFF` byte inside the body MUST be sent as `ff ff`.
+   A receiver MUST collapse `ff ff` to `ff` before parsing. A `0xFF` left after
+   collapsing is invalid UTF-8 and MUST cause the message to be dropped.
+4. **Terminator.** The body ends at the first `IAC SE` (`ff f0`). A lone `0xF0`
+   byte is data, because it begins four-byte UTF-8 sequences. A receiver MUST
+   NOT end a body on a lone `0xF0`.
+5. **Compact JSON.** Senders SHOULD produce compact JSON. Receivers MUST accept
+   any valid JSON.
+6. **Size.** Each side announces the largest body it accepts (section 4.2). The
+   default when none is announced is 16 384 bytes. A receiver that gets a larger
+   body MUST discard it, continue reading to `IAC SE`, and keep the connection.
+
+### 2.3 The Core package
+
+GMCP+ uses `Core` exactly as the GMCP standard defines it:
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `Core.Hello {client, version}` | client to server | Identifies the client. MUST be the client's first GMCP message. Both fields are required. |
+| `Core.Supports.Set [ "Name version", ... ]` | client to server | Replaces the client's list of supported packages. |
+| `Core.Supports.Add` / `Core.Supports.Remove` | client to server | Adds or removes entries. |
+| `Core.Ping` / `Core.Ping <rtt>` | both | Round-trip timing. |
+| `Core.KeepAlive` | client to server | Resets the server's idle timer. |
+| `Core.Goodbye "text"` | server to client | Sent before the server disconnects. |
+
+The keys in `Core.Hello` are JSON keys and are case-sensitive. See section 2.4.
+
+### 2.4 Names and case
+
+- **Package and message names use TitleCase:** each dot-separated segment starts
+  with an uppercase letter and continues with lowercase letters or digits (for
+  example `Core.Hello`, `Char.Vitals`, `GNext.Subscribe`). This is the form
+  mudstandards uses for its packages (see [Core](https://mudstandards.org/gmcp/core)
+  and [Char](https://mudstandards.org/gmcp/char)). Section 2.2 gives the exact
+  pattern.
+- **Senders MUST send `GNext.*` names in TitleCase.** Receivers match all package
+  names case-insensitively, so a client that receives a lowercase or mixed-case
+  name from another package does not fail.
+- Some mudstandards proposals use lowercase segments (for example `mudstd.room`).
+  This specification does not adopt them as GMCP+ names. They are recognised only
+  if they are adopted under their own specification (section 2.5).
+- **Name matching** is case-insensitive. The Achaea GMCP specification says so for
+  module and message names. The GMCP+ reading is the same.
+- **JSON keys are case-sensitive. *Open (O1):*** mudstandards mixes forms: the
+  Core page example uses `"Client"` and `"Version"`, and its schema uses
+  `"client"` and `"version"`. This specification proposes lowercase keys, because
+  the schema is the formal definition. The owner must confirm this.
+
+### 2.5 Other packages
+
+Game packages such as `Char.Vitals` or `Room.Info` are defined by their own
+specifications. GMCP+ does not redefine them. A GMCP+ client treats them as
+ordinary GMCP packages. A server MAY send them to any GMCP client.
+
+GMCP+ recognises the following packages in common use. Recognising a package
+means a client does not treat it as unknown, and a client MAY use it. It does
+not mean the package is part of GMCP+.
+
+| Package | Specified by | Used for | Status in GMCP+ |
+|---|---|---|---|
+| `Core.*` | mudstandards (Core) | Handshake, keep-alive, ping | Required (section 2.3) |
+| `Char.Base`, `Char.Name`, `Char.StatusVars` | mudstandards (Char) | Identity and static character data | Recognised |
+| `Char.Vitals` | mudstandards (Char) | Health and other live values | Recognised; a `bar` or `gauge` binding source |
+| `Char.Skills`, `Char.Items` | IRE and mudstandards | Skills and inventory | Recognised |
+| `Room.Info`, `Room.Players`, `Room.AddPlayer`, `Room.RemovePlayer`, `Room.WrongDir` | mudstandards (Room) | Current room and its occupants | Recognised |
+| `Comm.Channel` | Aardwolf, via mudstandards | Chat channels | Recognised |
+| `Group` | Aardwolf, via mudstandards | Group members | Recognised |
+| `Config` | Aardwolf, via mudstandards | Reading and changing game options | Recognised |
+| `Client.Media` | Mudlet, via mudstandards | Sound, music and video | Open (section 9.2) |
+| `Client.GUI` | Mudlet, via mudstandards | Automatic UI package offer after login | Open (section 9.2) |
+| `Client.Typing` | SharpMUSH, via mudstandards (proposal) | "Typing" indicators | Recognised only |
+| `Webview.Open` | BeipMu, via mudstandards | Open a web view | Candidate for GNext (open question O9) |
+| `Mudstd.Frame.*` | mudstandards (proposal) | Frames: external windows, web views | Candidate, overlaps with layout panels (O9) |
+| `Mudstd.Resources.*` | mudstandards (proposal) | Gauges for stats (health, mana) | Candidate, overlaps with layout bindings (O9) |
+| `Mudstd.Dialog.*` | mudstandards (proposal) | Talking to NPCs; dialogue choices | Candidate (O9) |
+| `Loci.Menu`, `Loci.Hotkey` | LociTerm, via mudstandards | Server-defined menus and hotkeys | Candidate, overlaps with command catalogue (O9) |
+| `Gmcp.Overland.Map` | a Mudlet package | Coloured ASCII maps | Recognised only |
+| `MSDP` over GMCP | Mudhalla, via mudstandards | MSDP variables inside GMCP | Recognised, not defined |
+
+Mudstandards marks many of these as proposals. A proposal is recognised but not
+adopted until its own specification is final.
+
+---
+
+## 3. Negotiating GNext
+
+### 3.1 Announcing support
+
+A GNext client announces GNext features with `Core.Supports`, as it would any
+package. The entries are `Name version` strings:
+
+```
+Core.Supports.Set [ "GNext.Core 1", "GNext.Cmd 1", "GNext.Subscribe 1",
+                    "GNext.Layout 1", "GNext.Package 1" ]
+```
+
+A feature is active only when both sides advertise it. A server that does not
+see `GNext.Core` in the list MUST NOT send any `GNext.*` message except those
+the client has asked for.
+
+### 3.2 The handshake
+
+```
+client -> Core.Hello {...}
+client -> Core.Supports.Set [ "GNext.Core 1", ... ]
+server -> GNext.Core.Welcome {...}
+client -> GNext.Core.Client {...}
+```
+
+**`GNext.Core.Welcome`** (server to client) carries:
+
+| Field | Meaning |
+|---|---|
+| `edition` | The GNext edition. This specification is edition `1`. |
+| `server` | Optional object: name and version of the server. Informative. |
+| `features` | Object: feature name to the version the server will use, for the features both sides list. |
+| `limits` | `max_body` (bytes), `max_subs` (active subscriptions), `max_cmd_per_s` (commands per second). |
+| `commands` | Optional. The command catalogue (section 5.2). |
+| `packages` | Optional. Packages the client may offer to install (section 7.9). |
+
+**`GNext.Core.Client`** (client to server) carries the client's presentation
+capabilities:
+
+| Field | Meaning |
+|---|---|
+| `classes` | Array of presentation classes the client can draw: `graphical`, `cell`, `text` (section 6.1). |
+| `color` | `none`, `16`, `256` or `truecolor`. |
+| `unicode` | `true` if the client renders UTF-8. |
+| `widgets` | Optional. Names of the optional widgets the client implements (section 6.4). Core widgets are never listed. |
+| `max_body` | Optional. The largest body the client accepts, if it differs from the default. |
+
+A server MUST choose layout variants (section 6.3) using `GNext.Core.Client`.
+A client that sends no `GNext.Core.Client` is treated as `classes: ["text"]`.
+
+### 3.3 Changing features
+
+A client changes its features with `Core.Supports.Add` or `Core.Supports.Remove`.
+The server MUST send a new `GNext.Core.Welcome` after any change to a `GNext.*`
+entry. The new Welcome replaces the previous one. Subscriptions and contexts that
+depend on a removed feature MUST be ended by the server, and the server SHOULD say
+so in a `GNext.Event` (section 4.4).
+
+---
+
+## 4. Live data and subscriptions (`GNext.Subscribe`)
+
+### 4.1 Subscriptions
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `GNext.Subscribe {subs: [{pkg, rate_ms?, args?}]}` | client to server | Asks for data packages. |
+| `GNext.Unsubscribe {pkgs: [...]}` | client to server | Stops data packages. |
+| `GNext.Subscribed {subs: [...]}` | server to client | The complete active set after each request, each entry with `source` (`client` or `server`) and, for rejected requests, `ok: false` and `err`. |
+
+Error codes for rejected requests: `not_subscribable`, `too_many_subs`,
+`no_such_package`.
+
+`rate_ms` is the minimum interval between updates, from 100 to 60 000. A server
+MAY apply a higher floor and MUST report the interval it granted in
+`GNext.Subscribed`. `args` are package-defined. Unknown args are ignored.
+
+A server MUST answer a subscription with a full snapshot (section 4.2), then send
+updates. A server MUST NOT send data for a package the client has not subscribed
+to.
+
+### 4.2 The data envelope
+
+Every data message of a subscribed package is an object:
+
+```json
+{"seq": 12, "epoch": 1, "full": false, "d": {"hp": 40}, "t": 1794674002000}
+```
+
+| Field | Meaning |
+|---|---|
+| `seq` | Per package, per connection. Starts at 1 with the first snapshot and increases by 1 for every message of the package. |
+| `epoch` | The epoch the message belongs to. A client drops a message whose epoch is not current. The server starts a new epoch when the underlying world changes (for example, a character is replaced). Each epoch restarts every package at `seq` 1. |
+| `full` | `true`: `d` is the whole document. `false`: `d` is a JSON Merge Patch (RFC 7386). |
+| `d` | The document or the patch. |
+| `t` | Optional server time, in milliseconds since the Unix epoch. |
+
+Merge-patch rules: objects merge recursively; a `null` value deletes the key;
+arrays and scalars replace. Package documents SHOULD use keyed maps, not arrays,
+where entries have identity, so that a patch can address one entry.
+
+**Client sequence rules.** For each package the client keeps `last`, the last
+applied `seq`.
+
+| Message | Condition | Action |
+|---|---|---|
+| `full: true` | any | Replace the document. Set `last = seq`. |
+| `full: false` | no snapshot yet, or `seq > last + 1` | Drop it, ask for a resync. |
+| `full: false` | `seq == last + 1` | Apply the patch. Set `last = seq`. |
+| `full: false` | `seq <= last` | Ignore it. |
+
+**Resync.** `GNext.Resync {pkg, have}` (client to server) asks for a full snapshot.
+A client SHOULD send at most one resync per package per second. A server MUST
+answer a resync for a subscribed package with a full snapshot.
+
+### 4.3 Events
+
+`GNext.Event {type, level?, text?, data?, t?}` (server to client) reports one-off
+happenings. Events carry no `seq`. Event types are defined by the package that
+emits them. Clients SHOULD show unknown event types as text.
+
+### 4.4 Event examples and notices
+
+A server uses `GNext.Event` with `type: "notice"` to tell the player something the
+client should show as a line of text. Clients MUST show notices even if they do
+not draw a layout.
+
+---
+
+## 5. Commands (`GNext.Cmd`)
+
+### 5.1 Messages
+
+```json
+-> GNext.Cmd {"id": 17, "cmd": "item.get", "args": {"item": "42"}, "epoch": 1}
+<- GNext.Cmd.Reply {"id": 17, "ok": true}
+<- GNext.Cmd.Reply {"id": 21, "ok": false, "err": "not_available",
+                    "hint": "You cannot do that from here."}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Integer from 1 to 4 294 967 295, chosen by the client. Unique among outstanding and recent commands. |
+| `cmd` | A verb name matching `^[a-z][a-z0-9]*(\.[a-z][a-z0-9_]*)+$`. |
+| `args` | Object. Keys and types are as the verb's catalogue entry defines. |
+| `epoch` | Optional. The epoch the client believes is current. The server answers `stale_epoch` on a mismatch. |
+| `text` | Optional. `auto` (default) or `none`. `none` asks the server not to echo the typed form. |
+
+Reply fields: `id`, `ok`. On failure: `err` (code), optional `hint` (text for
+the player), optional `hint_cmd` (a typed command that fixes the problem). On
+success: optional `result` object.
+
+### 5.2 The catalogue
+
+`GNext.Core.Welcome.commands` lists the verbs the client may send. Each entry has:
+
+| Field | Meaning |
+|---|---|
+| `name` | The verb. |
+| `args` | Map of argument name to `{type, min?, max?, maxlen?, values?, pattern?, required?}`. Types: `int`, `number`, `string`, `text`, `id`, `bool`, `enum`. |
+| `mutating` | `true` if the verb changes game state. A client MUST show the player what it sends for a mutating verb. |
+| `text` | The equivalent typed command, with `{arg}` placeholders. |
+| `rate_per_s` | Maximum sustained rate for this verb. |
+
+The server re-validates every command. Client-side validation only avoids pointless
+sends.
+
+### 5.3 Error codes
+
+| Code | Meaning |
+|---|---|
+| `unknown_cmd` | No such verb. |
+| `bad_args` | Arguments do not match the catalogue. |
+| `not_available` | The verb is not available in the current context. |
+| `stale_epoch` | The epoch does not match. |
+| `rate_limited` | Too many commands. |
+| `denied` | Refused by the game. |
+
+---
+
+## 6. Presentation (`GNext.Layout`)
+
+### 6.1 Presentation classes
+
+A client draws a layout in one of three classes. A client advertises the classes
+it can draw in `GNext.Core.Client.classes`.
+
+| Class | Surface |
+|---|---|
+| `graphical` | Pixels. Vector and raster images allowed. |
+| `cell` | A character grid. Colour depth from `color`. |
+| `text` | Lines of text. Panels are drawn as lists. |
+
+A client MUST draw at least one class it advertises. A layout that offers no
+variant for the client's classes is handled by section 6.5.
+
+### 6.2 The layout document
+
+A layout is a document with a `format` number, an `id`, a `version` (semver),
+optional `tokens` (design values), and `screens`, a map of screen id to screen.
+
+```json
+{"format": 1, "id": "example-main", "version": "1.0.0",
+ "tokens": {"color.accent": "#ff9900"},
+ "screens": {
+   "main": {"title": "Main", "root": {
+     "widget": "label", "children": [
+       {"id": "hp", "widget": "bar", "bind": {"value": "@Char.Vitals:hp", "max": "@Char.Vitals:maxhp"}},
+       {"id": "text", "widget": "textport"}
+     ]}}}}
+```
+
+Each node has:
+
+| Key | Meaning |
+|---|---|
+| `widget` | A name from the vocabulary (section 6.4). |
+| `props` | Literal property values. |
+| `bind` | Map of property to a data path. A bound property overrides a literal of the same name. A path is `@Package.Name:field`, read from the subscribed document. |
+| `on` | Map of event to action. Actions are defined in section 6.6. |
+| `layout` | `dir` (`row`, `col`, `grid`, `stack`), `weight`, `size`, `gap`, `pad`. |
+| `children` | Child nodes, laid out by `layout.dir`. |
+| `fallback` | Ordered widget names to try if the client lacks `widget` (section 6.5). |
+| `show_if` | A data path. The node is shown only while the value is `true`. |
+| `label` | Accessible name. |
+
+**Every screen MUST contain exactly one `textport` node.** The textport is the
+player's own text pane, and a client MUST draw it on every screen.
+
+**Units.** `size`, `gap` and `pad` are abstract. On a graphical client, one unit
+is one pixel on a 1200-unit-wide base layout, scaled to the window. On a cell
+client, one unit is one eighth of a cell width and one sixteenth of a cell height.
+
+### 6.3 Variants
+
+A package or a layout offers variants for each presentation class. The server
+chooses the variant that matches `GNext.Core.Client`. A variant has the same
+`id` and a `class` field:
+
+- **One layout, several classes.** The same document works for each class; the
+  client maps the widgets it has.
+- **Separate layouts.** Where a class needs a different arrangement (a `cell`
+  screen cannot hold a large graphic), the package provides a separate layout for
+  that class, with the same screen ids.
+
+### 6.4 The core widget vocabulary, version 1
+
+These widgets are core. Every client that draws a class MUST draw them for that
+class.
+
+| Widget | Shows | Key props | Events |
+|---|---|---|---|
+| `textport` | The player's text pane. | none | none |
+| `label` | Text. | `text` | none |
+| `bar` | One value against a maximum. | `value`*, `max`, `label` | none |
+| `gauge` | A round gauge. | `value`*, `max`, `label` | none |
+| `graph` | A rolling history. | `value`*, `min`, `max`, `samples` | none |
+| `list` | Rows. | `rows`*, `selectable` | `select` |
+| `table` | Columns and rows. | `rows`*, `columns`*, `selectable` | `select` |
+| `button` | A button. | `text`*, `enabled` | `click` |
+| `toggle` | On or off. | `text`*, `value`* | `change` |
+| `slider` | A number in a range. | `value`*, `min`, `max`, `step` | `change` |
+| `log` | A scrolling log of lines. | `rows`*, `max` | `select` |
+
+`*` is required, as a literal or a bound value. A widget that a client does not
+draw falls back as section 6.5 says.
+
+Optional widgets, which a client MAY draw and MUST list in `GNext.Core.Client.widgets`
+if it does: `joystick` (two axes and a throttle), `radar` (contacts around a
+point), `lights`. Packages that depend on an optional widget MUST give it a
+fallback.
+
+**Game-specific widgets are not part of this vocabulary.** A package that needs
+one defines it in its own package, under a name in its own namespace, and gives
+it a fallback to core widgets.
+
+### 6.5 Fallbacks
+
+For a node whose `widget` the client does not draw, the client tries each name
+in `fallback` in order, with the same `props` and `bind`. If none is drawn, the
+node is replaced by its text rendering: a `label` with the node's `label` text,
+or nothing if it has none. A client MUST NOT fail a layout because a widget is
+missing.
+
+### 6.6 Actions
+
+An `on` action is one of:
+
+- `cmd {verb, args}`: send a `GNext.Cmd`. The client MUST show the player what
+  is sent if the verb is mutating (section 5.2).
+- `set {path, to}`: set a value in the client's own UI state.
+- `sound {cue}`: play a sound, if the client plays sounds.
+
+A widget emits an event. It does not send a command by itself. The node's `on`
+decides what happens, so the layout stays in control of which verbs a widget can
+reach.
+
+### 6.7 Keyboard operation
+
+A client MUST let the player operate every control of a layout from the keyboard.
+A widget's `key` property names the letter that selects it.
+
+### 6.8 Panel lists
+
+Some clients will not draw a layout, and some players want only panels. A package
+MAY offer a **panel list** alongside its layout: an ordered list of panels, each
+with a `title` and a data `bind`, drawn as plain lists or text.
+
+```xml
+<panels>
+  <panel id="vitals" title="Vitals" bind="Char.Vitals"/>
+  <panel id="contacts" title="Contacts" bind="Char.Contacts"/>
+</panels>
+```
+
+A client MAY replace a package's panels with its own predefined panels. The
+player chooses them in the client's settings. The package's panel list is the
+default. A client MUST NOT reorder or hide panels without the player choosing it.
+
+---
+
+## 7. Packages
+
+### 7.1 Archive
+
+A GNext package is a **zstd-compressed tar archive** with the extension `.gpk`.
+The archive's first entry MUST be `package.xml`.
+
+- Only regular files and directories are allowed. No symbolic links, hard links
+  or device entries.
+- File names match `[A-Za-z0-9._/-]{1,200}`. No `..`. No leading `/`. No duplicates.
+- Any other file may sit beside them: layouts, images (PNG, WebP, GIF, SVG), CSS,
+  sounds (OGG, WAV, MP3), fonts (WOFF2, TTF, OTF), and text. A package reads its
+  own files by path. No package reads another package's files.
+
+**Extension.** `.gpk` is the neutral extension. A client MAY accept a vendor
+extension for the same format. The format does not change with the extension.
+
+### 7.2 Limits
+
+A client MUST enforce these limits and MUST reject the whole package if any is
+exceeded:
+
+| Item | Limit |
+|---|---|
+| Archive size | 4 MiB, or lower if the server says so. |
+| Unpacked total | 16 MiB. The ratio to the archive is at most 20. The zstd window is at most 8 MiB. |
+| Files | 512. |
+| One script module | 2 MiB. |
+| Running packages per connection | 8. |
+
+### 7.3 package.xml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<package id="example-vitals" version="1.2.0" format="1">
+  <title>Example vitals</title>
+  <publisher name="Example Games" key="ed25519:4Qm..."/>
+  <requires edition="1" api="1">
+    <feature>GNext.Layout</feature>
+    <feature>GNext.Subscribe</feature>
+  </requires>
+  <entry lang="lua" file="main.lua"/>
+  <entry lang="js" file="main.js"/>
+  <subscribe pkg="Char.Vitals"/>
+  <layout file="layout.json"/>
+  <panels> ... </panels>
+  <permission name="fs.read" reason="Save your window layout"/>
+</package>
+```
+
+| Element | Meaning |
+|---|---|
+| `package` `id`, `version`, `format` | Identity. `id` matches `[a-z0-9][a-z0-9._-]{0,63}`. `version` is semver. `format` is `1`. |
+| `title` | Display name. |
+| `publisher` | Optional. Name and signing key. |
+| `requires` | The GNext edition and API version needed, and the features that MUST be present. |
+| `entry` | A script entry point, with `lang` (`lua` or `js`) and `file`. See section 7.4. |
+| `subscribe` | Data packages the package needs while it runs. |
+| `layout` | A layout document. Variants (section 6.3) are named by `class`. |
+| `panels` | The panel list (section 6.8). |
+| `permission` | A capability the package asks for. See section 8.3. |
+
+A client MUST reject a package whose `package.xml` is not well-formed, whose
+`id` and `version` differ from the values the server announced, or whose
+`requires` it cannot meet. Unknown elements and attributes MUST be ignored.
+
+### 7.4 Entry points
+
+A package MAY have one entry point per language.
+
+- **One Lua entry**: a Lua package. Runs in a Lua environment.
+- **One JavaScript entry**: a JavaScript package.
+- **Both**: each runs in its own environment. A client that supports only one
+  language runs that entry and skips the other. The two entries MUST NOT assume
+  each other's state.
+
+The client MUST run only entries it has verified, and only in the environment the
+`lang` names.
+
+### 7.5 Terminal capability variants
+
+A package with a layout for each class (section 6.3) says so in `<layout>`:
+
+```xml
+<layout class="graphical" file="layout-graphical.json"/>
+<layout class="cell" file="layout-cell.json"/>
+<layout class="text" file="layout-text.json"/>
+```
+
+The server or the client picks the variant that matches the client's classes. A
+package with only one layout MUST have it marked `class="any"`, which every class
+may draw, using fallbacks.
+
+### 7.6 Signing and pinning
+
+- A package is identified by `(id, version, sha256)`, where `sha256` is over the
+  archive bytes.
+- A package MAY be signed with ed25519 over the 32 raw SHA-256 bytes. The
+  publisher key appears in `package.xml`.
+- A client records the hash of each version it first loads, per origin. A later
+  archive with the same version and a different hash MUST be refused.
+- The first signing key seen for an `(origin, id)` pair is pinned (trust on first
+  use). A new key with a new version applies, with a notice to the player. A
+  rotation signed by the old key applies silently.
+- An unsigned package is trusted by its hash pin only.
+
+### 7.7 Verification
+
+A client MUST verify, in order: the hash, the size, the signature if present, the
+archive limits, `package.xml`, and every script before it runs. Any failure
+rejects the whole package. A previously installed version keeps running.
+
+### 7.8 Upgrade and rollback
+
+A package upgrade is fetched and verified while the old version runs. At an idle
+point the old version stops, and the new version starts with no in-memory state.
+Packages keep what they need in their own storage.
+
+The client keeps the previous version. If the new version fails to load, or
+raises errors repeatedly in its first minute, the client reverts and reports the
+failure.
+
+### 7.9 Delivery
+
+A server offers packages with `GNext.Package.Offer`:
+
+```json
+{"id": "example-vitals", "version": "1.2.0", "sha256": "…", "size": 84210,
+ "url": "https://example.org/packs/example-vitals-1.2.0.gpk"}
+```
+
+- `url` is optional. A server MAY instead send the archive inline, in chunks, for
+  archives up to 128 KiB.
+- A URL MUST be `https`. The client fetches it on the same origin as the game,
+  unless the player has allowed another host.
+- A client reports the outcome with `GNext.Package.State {id, version, state,
+  reason?}`, where `state` is `running`, `refused` or `failed`.
+
+---
+
+## 8. Security
+
+### 8.1 Threats
+
+The main threats are a hostile game sending code, a hostile package taking over the
+client, a package reading the player's files, and a server flooding the client.
+
+### 8.2 Rules
+
+- No executable content arrives in a message. The only code a client runs is
+  script entry points in verified packages (section 7).
+- A client MUST NOT accept bytecode, native code, shaders, WebAssembly, or any
+  plugin, from any source.
+- A script runs with only the rights the player has granted. Anything beyond the
+  sandbox is requested once, with a reason.
+- Packages stay in their sandbox. A package MUST NOT change another package's
+  state, or the client's own settings, except through an API it was granted.
+- Inputs from the server are validated. A client MUST enforce the limits in
+  sections 2.2 and 7.2, and MUST drop a message it cannot parse.
+
+### 8.3 Permissions
+
+A package declares the permissions it needs in `package.xml`. The client asks
+the player once, with the reason, the first time the package needs one. A
+permission is never granted silently, and it is remembered per package and per
+signing key.
+
+Permissions are named as `scope.action`, for example `fs.read`, `net.fetch`,
+`store.write`. A client MUST refuse a permission it does not define.
+
+### 8.4 Hostile content
+
+A client MUST treat a server's text, names and hints as text. A layout MUST NOT
+be able to make a client run a command the player has not seen, if the verb is
+mutating (section 5.2).
+
+---
+
+## 9. Compatibility
+
+### 9.1 GMCP-only clients
+
+A client that does not advertise `GNext.Core` sees only GMCP. A server MUST NOT
+send any `GNext.*` message to a client that did not advertise it.
+
+### 9.2 Packages from other lineages
+
+A client MAY accept some Mudlet `Client.*` packages as aliases:
+
+| Package | Alias behaviour | Status |
+|---|---|---|
+| `Client.GUI` | Treated as a package offer: the URL is fetched and the package follows section 7, with a notice to the player. | *Open (O2)*: confirm the mapping after reading Mudlet's manual. |
+| `Client.Media` | Sounds and music. Would map to a GNext media package. | *Open (O3)*: to be specified, after reading the Mudlet standard. |
+
+Each alias is documented here with its source before it is implemented.
+
+### 9.3 Unknown packages
+
+A client MUST ignore a package it does not know, as GMCP requires. It MUST NOT
+disconnect or report an error to the player for an unknown package.
+
+---
+
+## 10. Conformance
+
+There are four levels. A client states which it meets.
+
+| Level | Requires |
+|---|---|
+| 0: GMCP | Section 2. |
+| 1: GNext core | Level 0, plus section 3 (handshake) and section 4 (subscriptions and events). |
+| 2: GNext commands | Level 1, plus section 5 (commands). |
+| 3: GNext presentation | Level 2, plus section 6 (layout) and section 7 (packages), and the security rules of section 8. |
+
+A conformance test set will accompany the specification (section 12).
+
+---
+
+## 11. Versioning and evolution
+
+- **Editions.** `GNext.Core` carries the edition number. This specification is
+  edition `1`.
+- **Features.** Each `GNext.*` package has its own version. A feature changes
+  version when its message formats change in a way that breaks a client.
+- **Additive changes.** A new field or a new package is allowed within a version.
+  A client MUST ignore fields it does not know.
+- **Deprecation.** A deprecated feature is marked in the specification for at
+  least one edition before it is removed.
+- **Names.** A GNext name is never reused with a different meaning.
+
+---
+
+## 12. Open questions
+
+- **O1. JSON key case.** Lowercase keys (proposed), or another form? See 2.4.
+- **O2. `Client.GUI`.** Exact mapping to a package offer. Needs Mudlet's own manual.
+- **O3. `Client.Media`.** Whether GNext has a media package, and how it maps to
+  Mudlet's standard.
+- **O4. Manifest schema.** The `package.xml` schema is described here by
+  example. A formal XSD is needed for conformance testing.
+- **O5. Core widget list.** Whether the 11 core widgets in section 6.4 are the right
+  set for version 1.
+- **O6. Expression language.** The `bind` and `show_if` paths are described here,
+  but not a full expression language. Whether version 1 needs one.
+- **O7. Registry format.** The package registry is separate from this
+  specification. Its format is JSON (owner decision, 2026-12-05). This
+  specification does not define it.
+- **O8. Conformance suite.** Who maintains it, and where it lives.
+- **O9. Overlapping mudstandards packages.** Which candidate packages in section 2.5 (`Webview.Open`, `Mudstd.Frame.*`, `Mudstd.Resources.*`, `Mudstd.Dialog.*`, `Loci.Menu`, `Loci.Hotkey`) GNext should define, and which are better left to their own specifications, because they overlap with `GNext.Layout` panels, layout bindings, the command catalogue, or dialogue.
+
+---
 
 ## Appendix A. Message catalogue
-## Appendix B. Changes from GMCP 1.0
+
+| Message | Direction | Section |
+|---|---|---|
+| `Core.Hello`, `Core.Supports.Set/Add/Remove`, `Core.Ping`, `Core.KeepAlive`, `Core.Goodbye` | both | 2.3 |
+| `GNext.Core.Welcome` | server to client | 3.2 |
+| `GNext.Core.Client` | client to server | 3.2 |
+| `GNext.Subscribe`, `GNext.Unsubscribe`, `GNext.Subscribed` | both | 4.1 |
+| `GNext.Resync` | client to server | 4.2 |
+| `GNext.Event` | server to client | 4.3 |
+| `GNext.Cmd`, `GNext.Cmd.Reply` | both | 5.1 |
+| `GNext.Package.Offer`, `GNext.Package.State` | both | 7.9 |
+
+## Appendix B. Relationship to the CMCP precursor
+
+GMCP+ takes the following from CMCP 0.2 and 0.3, the internal precursor
+protocols (section 13):
+
+- The package-name rule (2.2), the framing rules (2.2), and the IAC rules.
+- The data envelope, merge patches, and sequence rules (4.2).
+- The command catalogue and error model (5).
+- The layout document, the node model, and the core widget vocabulary, trimmed
+  to generic widgets (6).
+- The script package model: signing, pinning, verification, upgrade and rollback
+  (7).
+- The security model (8).
+
+GMCP+ changes these:
+
+- Precursor message names are replaced by `GNext.*` names. The precursor names are
+  not part of GMCP+.
+- The package manifest is `package.xml`, not JSON.
+- The archive is `.gpk`, with `package.xml` as the first entry.
+- Game-specific widgets and content packages are not part of the core vocabulary.
+
+## Appendix C. Lineage and sources
+
+- **GMCP**, from its origins in ATCP and ATCP2 through to GMCP. See
+  [references/README.md](references/README.md).
+- **mudstandards.org**, the GMCP package index and the Core page. Used for the
+  `Core` rules and the key-case question (O1).
+- **Mudlet's packages**, `Client.GUI` and `Client.Media`, as possible aliases (9.2).
+
+## 13. Internal precursors
+
+CMCP 0.2 and 0.3 were internal design work. They were never deployed, and they
+are not external references. Their design documents are kept in the WaypointMU
+repository, and GMCP+ takes lessons from them, not their wire names.
