@@ -533,7 +533,7 @@ The XML rules are:
 | An attribute without braces | A literal property value. |
 | An attribute in braces, `{@Package.Name:field}` | A bound property. A data path, re-evaluated when its value changes. A bound property overrides a literal of the same name. |
 | `<vbox>`, `<hbox>`, `<grid>`, `<stack>` | Containers. They lay out their children in that direction. |
-| `weight`, `size`, `gap`, `pad` | Layout hints (see Units below). |
+| `weight`, `size`, `gap`, `pad`, `order` | Layout hints (see Units below). `order` is the position among siblings. |
 | `fallback="a b"` | Ordered widget names to try if the client does not draw the widget (section 6.5). |
 | `show-if="{@path}"` | Shown while the bound value is `true`. |
 | `accessible-name` | The accessible name of the node. |
@@ -554,6 +554,8 @@ A layout reads game state in two ways only:
   reports it (section 7.11).
 
 A layout contains no expression language (open question O6, closed).
+
+A screen's children may be nodes directly. The outermost container is optional, and in a widget set (section 6.12) it is omitted.
 
 **Every screen MUST contain exactly one `textport` node.** The textport is the
 player's own text pane, and a client MUST draw it on every screen.
@@ -839,8 +841,14 @@ matches is used, and content with no switch applies to every client.
 **Predefined widget sets.** A `<layout>` alternative with `kind="widgets"` is a fixed
 set of core widgets, with bindings, for a client that wants panels and not the full
 layout. It is a complete alternative of its view, written in the same XML as any
-layout (section 6.2), and it is matched like any other alternative (section 6.14). A
-package offers it beside its full layouts:
+layout (section 6.2), and it is matched like any other alternative (section 6.14).
+
+A widget set carries **no geometry**. The client places its widgets with its own layout
+system: a graphical client's panel layout, or a terminal client's flex grid. The package
+gives only sizing and order hints on each widget (`weight`, `size` and `order`, section
+6.2). A widget set is therefore not a GUI-only feature. A terminal client offers it in
+its flex grid, and a client that draws only text offers it as a list. A package offers
+it beside its full layouts:
 
 ```xml
 <view name="console">
