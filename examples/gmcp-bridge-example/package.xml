@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<package id="example-gmcp-bridge" version="1.0.0" format="1">
+<package id="example-gmcp-bridge" version="1.0.0" format="1" scope="world">
   <title>GMCP bridge (LCARS example)</title>
   <publisher name="Example Games" key="ed25519:4Qm..."/>
   <requires edition="1" api="1">
@@ -34,5 +34,4 @@
       <layout file="layouts/bridge-floor.layout.xml" requires=""/>
     </view>
   </views>
-  <permission name="store.write" reason="Remember your window layout"/>
 </package>
