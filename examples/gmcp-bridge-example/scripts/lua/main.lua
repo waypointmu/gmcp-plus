@@ -2,16 +2,16 @@
 -- Each function receives `data`, the snapshot keyed by package name.
 local state = { hit = false, new_contacts = {} }
 
-function start(api)
-  api:on("data", "Space.Contacts", function(doc, patch)
+function start(GNext)
+  GNext:on("data", "Space.Contacts", function(doc, patch)
     for id, _ in pairs((patch and patch.contacts) or {}) do
       if not ((doc.contacts or {})[id]) then state.new_contacts[id] = true end
     end
   end)
   -- A hit lights the content area for 400 ms.
-  api:on("event", "hit", function()
+  GNext:on("event", "hit", function()
     state.hit = true
-    api:timer(400, function() state.hit = false end)
+    GNext:timer(400, function() state.hit = false end)
   end)
 end
 

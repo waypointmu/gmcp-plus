@@ -1234,7 +1234,7 @@ drawing and advanced helpers, and it is declared per entry (section 3.3.10).
 
 - **JavaScript.** ECMAScript 2020 as the sandbox provides it. Modules are the package's
   own files, imported by relative path. There is no `eval`, no `Function` constructor,
-  no dynamic `import()`, no network, and no file access. Timers are `api.timer` only.
+  no dynamic `import()`, no network, and no file access. Timers are `GNext.timer` only.
 - **Lua.** Lua 5.4 with the `base` (minus `load`, `loadfile`, `dofile`), `string`,
   `table`, `math`, `utf8` and `coroutine` libraries. There is no `os`, `io`, `debug`
   or `package`. `require` loads the package's own files by relative path.
@@ -1242,7 +1242,7 @@ drawing and advanced helpers, and it is declared per entry (section 3.3.10).
 **The entry.** An entry is one module of the package (section 3.3.4). The client loads it
 once per activation and runs its top level. The entry MAY export:
 
-- `start(api)`, called once after load, with the core API below. Optional.
+- `start(GNext)`, called once after load, with the core API below. Optional.
 - Any function a layout names (`on-change`, `on-finish`, `{fn:name}`, `when`). A layout
   naming a function the entry does not export is reported under section 3.3.11, reason
   `missing_function`, and the node shows its fallback.
@@ -1257,35 +1257,35 @@ Other exports are private to the package.
 | `when="{fn:name}"` | `fn(data)` | `true` or `false`. |
 | `on-change="fn"` | `fn(node, {from, to})` | Nothing. |
 | `on-finish="fn"` | `fn(transition)` | Nothing. |
-| `api.on(...)` listener | see the core API | Nothing. |
+| `GNext.on(...)` listener | see the core API | Nothing. |
 
 `data` is the snapshot of every package the layout's screen reads, as one object keyed
 by package name: `data["Space.Nav"].heading`. A package the layout did not subscribe to
 is absent. Keys are the TitleCase package names exactly (section 2.1.4).
 
-**The core API.** The `api` object is the same in both languages. In JavaScript it is
-`api.on(...)`. In Lua it is `api:on(...)`. The names are identical.
+**The core API.** The `GNext` object is the same in both languages. In JavaScript it is
+`GNext.on(...)`. In Lua it is `GNext:on(...)`. The names are identical.
 
 | Call | Does |
 |---|---|
-| `api.data(pkg)` | The current snapshot of a subscribed package, or `nil` if it has none yet. |
-| `api.on("data", pkg, fn)` | Calls `fn(doc, patch)` after each update of `pkg`. `doc` is the full snapshot; `patch` is the change that was applied, or `nil` for a snapshot. Returns a handle. |
-| `api.on("event", type, fn)` | Calls `fn(ev)` for each `GNext.Event` of that type. `type` may be `"*"` for all. `ev` has `type`, `level`, `text`, `data` and `t`. Returns a handle. |
-| `api.off(handle)` | Removes a listener or timer. |
-| `api.subscribe(pkg, opts)`, `api.unsubscribe(pkg)` | Asks for or stops a data package. Only packages listed in the package's `<subscribe>` elements (section 3.3.3) may be asked for; anything else is refused. `opts` takes `rate_ms`. |
-| `api.send(verb, args, fn)` | Sends a `GNext.Cmd` (section 2.4). `fn(reply)` is called with the `GNext.Cmd.Reply`. Returns the command `id`. |
-| `api.timer(ms, fn)` | Calls `fn()` once after `ms` milliseconds, at least 50. Returns a handle. |
-| `api.log(level, text)` | Writes to the client's DevTools log, under the package's name. `level` is `info`, `warn` or `error`. |
+| `GNext.data(pkg)` | The current snapshot of a subscribed package, or `nil` if it has none yet. |
+| `GNext.on("data", pkg, fn)` | Calls `fn(doc, patch)` after each update of `pkg`. `doc` is the full snapshot; `patch` is the change that was applied, or `nil` for a snapshot. Returns a handle. |
+| `GNext.on("event", type, fn)` | Calls `fn(ev)` for each `GNext.Event` of that type. `type` may be `"*"` for all. `ev` has `type`, `level`, `text`, `data` and `t`. Returns a handle. |
+| `GNext.off(handle)` | Removes a listener or timer. |
+| `GNext.subscribe(pkg, opts)`, `GNext.unsubscribe(pkg)` | Asks for or stops a data package. Only packages listed in the package's `<subscribe>` elements (section 3.3.3) may be asked for; anything else is refused. `opts` takes `rate_ms`. |
+| `GNext.send(verb, args, fn)` | Sends a `GNext.Cmd` (section 2.4). `fn(reply)` is called with the `GNext.Cmd.Reply`. Returns the command `id`. |
+| `GNext.timer(ms, fn)` | Calls `fn()` once after `ms` milliseconds, at least 50. Returns a handle. |
+| `GNext.log(level, text)` | Writes to the client's DevTools log, under the package's name. `level` is `info`, `warn` or `error`. |
 
 Rules for the core API (normative):
 
 1. **One thread.** A package's callbacks run one at a time, in order, on one thread.
-   A callback MUST NOT block; `api.send` and `api.subscribe` return at once.
-2. **Commands are the player's verbs.** `api.send` sends only what the player could
+   A callback MUST NOT block; `GNext.send` and `GNext.subscribe` return at once.
+2. **Commands are the player's verbs.** `GNext.send` sends only what the player could
    type. It cannot send a message the protocol defines for the client alone.
 3. **Subscriptions are declared.** A package that asks for a package it did not declare
    is refused (`not_subscribable`, section 2.3.1).
-4. **Errors stay local.** An error in a callback is logged with `api.log`, and that
+4. **Errors stay local.** An error in a callback is logged with `GNext.log`, and that
    callback is not called again for the same update. Three errors in ten seconds from
    one callback disable it and report it under section 3.3.11.
 5. **Limits.** A callback has a time budget of 50 ms. A callback over budget is stopped,

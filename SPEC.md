@@ -127,6 +127,7 @@ Within level 3, three feature sets are claimed separately: `layout` and `widgets
 - **2026-12-05.** Subscriptions belong to a session, not to a player. A new session starts empty, and the welcome restores the client's state (section 2.3.1).
 - **2026-12-05.** Packages are cached by origin and hash, verified on every load, and never refetched at an address they already have (section 3.3.13).
 - **2026-12-05.** Trust is a chain from an embedded root, through scoped intermediates, to attestations (`scanned`, `audited`). Attestations decide whether the player is asked, never what the sandbox allows (section 3.1.6).
+- **2026-12-05.** The script API object is `GNext`: `GNext.on`, `GNext.off`, `GNext.subscribe`, `GNext.send` (section 3.3.12).
 - **2026-12-05.** The specification is three documents: SPEC.md (the map and decisions), SPEC.2.PROTOCOL.md (the wire) and SPEC.3.PACKAGE.md (packages). Sections carry their document's prefix.
 - **2026-12-05.** Package scope is `world` or `global`. GMCP+ defines world packages. Global packages use the same format, and a client defines their reach.
 - **2026-12-05.** Permissions are declared in the manifest and requested from the host at install, as an app store does. How well a host enforces them is the host's responsibility, and the format does not depend on it.

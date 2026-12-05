@@ -2,16 +2,16 @@
 // The layout names these functions; each receives `data`, the snapshot keyed by package.
 const state = { hit: false, newContacts: new Set() };
 
-export function start(api) {
-  api.on("data", "Space.Contacts", (doc, patch) => {
+export function start(GNext) {
+  GNext.on("data", "Space.Contacts", (doc, patch) => {
     for (const id of Object.keys(patch?.contacts ?? {})) {
       if (!(doc.contacts ?? {})[id]) state.newContacts.add(id);
     }
   });
   // A hit lights the content area for 400 ms.
-  api.on("event", "hit", () => {
+  GNext.on("event", "hit", () => {
     state.hit = true;
-    api.timer(400, () => { state.hit = false; });
+    GNext.timer(400, () => { state.hit = false; });
   });
 }
 
