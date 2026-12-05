@@ -1767,6 +1767,65 @@ mutating (section 5.2).
 
 ---
 
+### 8.6 Trust and attestation
+
+This section defines how a client decides whether a package may run code, and who may
+say so. It defines the rules and the formats. It does not name the people or keys that
+hold trust. Those are a matter for the trust programme, and they are set outside this
+specification.
+
+**Terms.**
+
+- **Root.** A key a client has embedded. It signs intermediates and nothing else. Its
+  holders keep it offline.
+- **Intermediate.** A key the root has signed for a scope. It signs packages and
+  attestations, and only within its scope.
+- **Scope.** The package ids the intermediate may sign (a namespace such as `fspace-*`, or
+  one publisher's ids), the attestations it may make, and an expiry.
+- **Attestation.** A signed statement about a package. Two kinds are defined: `scanned`
+  (the package passed the scanner, section 7.15, at a named scanner version) and `audited`
+  (a named reviewer read the package and signed it).
+
+**Trust states (normative).** A client decides the state of each script entry before it
+runs it:
+
+| State | Condition | Behaviour |
+|---|---|---|
+| **Trusted** | The package has a valid `audited` attestation in scope, or a valid `scanned` attestation, **and** the client claims the `sandbox` capability (section 3.2) | Runs without a prompt. |
+| **Scanned, unjailed** | A valid `scanned` attestation, and the client does not claim `sandbox` | Runs only after the player's consent, recorded as pack consent (section 8.3). |
+| **Unscanned** | No valid attestation | Runs no code. Layouts and fallbacks only. |
+
+**Rules (normative).**
+
+1. **The sandbox is never lifted.** An `audited` package is not less sandboxed than any
+   other. Attestations decide whether the player is asked, not what the code may do.
+2. **Scope is enforced.** An intermediate's signature counts only for packages in its
+   scope and only for the attestations it may make. Anything outside the scope fails the
+   chain, however valid its signature.
+3. **A chain is checked in full.** A client verifies root, then intermediate, then
+   attestation, then package. A failure at any step is a failure of the whole package.
+4. **Attestations name their scanner.** A `scanned` attestation carries the scanner's
+   version. A client that sets a minimum scanner version refuses older attestations.
+5. **Expiry.** An intermediate, or an attestation with an expiry, that has passed is not
+   valid. The package then falls back to the next state below it.
+6. **Revocation.** The revocation list of section 7.6 applies to intermediates and to
+   attestation keys, as it applies to publisher keys.
+7. **Rotation.** An intermediate is replaced by a new one signed by the root, in the same
+   way as a publisher key (section 7.6). An intermediate that is retired or compromised is
+   revoked, and attestations it made after the revocation are not valid.
+8. **Only the root is embedded.** A client embeds the roots it trusts and nothing else. The
+   roots a client embeds are the only keys it trusts without a chain.
+9. **Trust comes from the client that runs the code.** A client that does not enforce the
+   sandbox cannot make a package trusted in the sense of the first row. Only the
+   consent row applies to it.
+
+**Scanner.** The scanner is distributed with the trust programme. Its rules are the ones
+of section 7.15, and its test cases are the escape tests of the conformance suite (open
+question O7). A scanner pass is evidence of the rules, not a proof of the sandbox, so the
+runtime sandbox is still required for the first row.
+
+---
+
 ## 9. Compatibility
 
 ### 9.1 GMCP-only clients
@@ -1898,6 +1957,7 @@ Within level 3, three feature sets are claimed separately: `layout` and `widgets
 - **2026-12-05.** cairn is the standard library. Partial implementations declare feature sets (section 6.11).
 - **2026-12-05.** Subscriptions belong to a session, not to a player. A new session starts empty, and the welcome restores the client's state (section 4.1).
 - **2026-12-05.** Packages are cached by origin and hash, verified on every load, and never refetched at an address they already have (section 7.13).
+- **2026-12-05.** Trust is a chain from an embedded root, through scoped intermediates, to attestations (`scanned`, `audited`). Attestations decide whether the player is asked, never what the sandbox allows (section 8.6).
 - **2026-12-05.** A client's state is `Player.Place`, a data package (section 4.5). Routes map places to views (section 6.18). The context stack and layout apply/clear messages are removed.
 - **2026-12-05.** A look is chosen by the player, may be suggested by the game, and falls back to the default. Other looks are theme packages (section 6.19).
 - **2026-12-05.** Viewscreen is a widget. Its detail is a subscription held while it is on screen (section 6.18).
