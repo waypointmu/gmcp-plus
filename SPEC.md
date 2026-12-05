@@ -422,9 +422,17 @@ A `context` has:
    not the next value is a gap: the client requests a resync with
    `GNext.Resync {"pkg": "GNext.Context", "have": rev}`, and the server answers with
    a `set`.
-2. **Showing a view.** The client shows the `view` of the top context, chosen as in
-   section 6.12. If there is no `view`, or no view matches, the client shows its
-   text view for the context.
+2. **Offering the presentations.** When a context is pushed and names a `view`, the
+   client offers the player that view's presentations (section 6.16): the immersive
+   layout, and the widget presentation (section 6.15). The player chooses one. The
+   client does not switch to a presentation the player has not chosen, except that it
+   uses the player's remembered choice for that context (rule 6).
+   If there is no `view`, or no view matches, the client shows its text view for the
+   context.
+6. **Remembered per context.** The client remembers the player's choice for each context
+   id, such as a console, and offers it again the next time the player mans that console.
+   The player can change the choice at any time. A new context uses the `layout_mode`
+   default (section 6.14).
 3. **Text is never replaced.** A context changes the screen, never the textport
    (section 6.13).
 4. **Closing.** When the player closes the screen for a context, the client sends
@@ -961,12 +969,12 @@ views that match it, and uses the most specific one. A view is more specific whe
 it lists more tokens. Views with the same number of tokens are tried in document
 order. A view with `audience="client"` (section 6.12) is tried first.
 
-**Player setting `layout_mode`.** The client provides `layout_mode`, which answers one
-question for the player: do they want an immersive environment or a widget environment?
-The values are `immersive` (the default) and `widgets`. In `widgets` mode the client first considers only the
-alternatives with `kind="widgets"`, and uses the best of them. If the view has none that
-match, the client chooses as in `immersive` mode. The player's choice wins over the package's
-ordering.
+**Player setting `layout_mode`.** The client provides `layout_mode`, which answers the
+player's question: do they want an immersive environment or a widget environment? It is
+the default for a context the player has not chosen for before (section 4.5, rule 6).
+The values are `immersive` (the default) and `widgets`. In `widgets` mode the client
+offers the widget presentation first. The player can change it at any time, and the
+choice is remembered per context.
 
 **Views and alternatives.** A view is a named unit: a `<view name="...">` holds one or
 more `<layout>` alternatives, each with its own `requires` (section 7.3). A request names
