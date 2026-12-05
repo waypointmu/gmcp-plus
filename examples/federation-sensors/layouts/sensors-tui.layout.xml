@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The same sensors console for a terminal client. No art: the client places these nodes with
+     its own flex grid. Colour and width decide the details (sections 6.12 and 6.14). -->
+<layout format="1" id="sensors-tui" version="1.0.0">
+  <screen id="sensors" title="Sensors">
+    <vbox gap="1c">
+      <table id="scan_srs" rows="{@Space.Contacts:contacts}" selectable="true">
+        <on event="select" set="ui.cid" to="$value"/>
+        <when class="cell" below="100c" fallback="list"/>
+      </table>
+      <hbox gap="1c">
+        <button id="tab_srs" label="SRS" cmd="scan.srs" text="none"/>
+        <button id="tab_lrs" label="LRS" cmd="scan.lrs" text="none"/>
+        <button id="tab_passive" label="PASSIVE" cmd="scan.passive" text="none" enabled="{fn:hasSelection}"/>
+      </hbox>
+      <label id="last" text="{fn:lastReport}"/>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>

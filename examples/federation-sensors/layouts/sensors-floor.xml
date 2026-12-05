@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The floor: needs no class and no colour (section 6.14). -->
+<layout format="1" id="sensors-floor" version="1.0.0">
+  <screen id="sensors" title="Sensors">
+    <vbox>
+      <label id="last" text="{fn:lastReport}"/>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>

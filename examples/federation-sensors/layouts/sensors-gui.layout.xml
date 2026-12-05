@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The immersive sensors console for a graphical client. -->
+<layout format="1" id="sensors-gui" version="1.0.0">
+  <art src="art/sensors-frame.svg">
+    <svg-part ref="alert-pill" fill="{fn:alertFill}"/>
+  </art>
+  <animate ref="alert-pill" effect="pulse" when="{fn:onAlert}" period="1000"/>
+  <screen id="sensors" title="Sensors">
+    <viewscreen id="view" anchor="viewscreen" contacts="{@Space.Contacts:contacts}"
+                heading="{@Space.Nav:heading}"/>
+    <radar id="radar" anchor="radar-area" contacts="{@Space.Contacts:contacts}"
+           selected="{fn:selectedCid}" fallback="contact-picker table">
+      <on event="select" set="ui.cid" to="$value"/>
+    </radar>
+    <table id="scan_srs" anchor="scan-area" rows="{@Space.Contacts:contacts}" selectable="true"
+           highlight="{fn:newContactIds}">
+      <on event="select" set="ui.cid" to="$value"/>
+    </table>
+    <hbox anchor="tabs-area" gap="1c">
+      <button id="tab_srs" label="SRS" cmd="scan.srs" text="none"/>
+      <button id="tab_lrs" label="LRS" cmd="scan.lrs" text="none"/>
+      <button id="tab_passive" label="PASSIVE" cmd="scan.passive" text="none" enabled="{fn:hasSelection}"/>
+      <button id="tab_internal" label="INTERNAL" cmd="scan.internal" text="none" enabled="{fn:hasSelection}"/>
+      <button id="tab_dock" label="DOCKSCAN" cmd="scan.dock" text="none" enabled="{fn:hasSelection}"/>
+    </hbox>
+    <label id="last" text="{fn:lastReport}"/>
+    <textport id="text" anchor="text-area"/>
+  </screen>
+</layout>
