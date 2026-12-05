@@ -10,7 +10,7 @@ Status: outline only. Each section is a placeholder to be written and reviewed.
 - Telnet option 201 framing, package names, JSON payloads.
 - `Core.Hello`, `Core.Supports.Set`, `Core.Supports.Add`, `Core.Supports.Remove`.
 - Rules a client must follow for packages it does not know (ignore them).
-- Lineage and credit: see [references/README.md](references/README.md) (ATCP, MSDP, ATCP2, GMCP).
+- Lineage and credit: see [references/README.md](references/README.md) (GMCP and its lineage).
 
 ### 2.1 How this spec reads GMCP 1.0
 - States which GMCP behaviour we rely on and cite the reference text for each.

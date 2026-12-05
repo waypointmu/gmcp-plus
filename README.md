@@ -24,7 +24,7 @@ requires for any unknown package. Old clients keep playing.
 
 ## Credits
 
-GMCP+ builds on work by the MUD community, including ATCP, MSDP, GMCP,
+GMCP+ builds on GMCP and on the work of the MUD community around it,
 Mudlet's packages and others. The lineage and the sources we checked
 are in [references/README.md](references/README.md) and
 [references/sources.md](references/sources.md).
