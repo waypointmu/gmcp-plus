@@ -935,8 +935,10 @@ exceeded:
     <feature>GNext.Layout</feature>
     <feature>GNext.Subscribe</feature>
   </requires>
-  <entry lang="lua" file="main.lua"/>
-  <entry lang="js" file="main.js"/>
+  <entries>
+    <entry lang="js" file="main.js" priority="1"/>
+    <entry lang="lua" file="main.lua" priority="2"/>
+  </entries>
   <subscribe pkg="Char.Vitals"/>
   <views>
     <view id="console-immersive" kind="layout" file="layouts/console.layout.xml"
