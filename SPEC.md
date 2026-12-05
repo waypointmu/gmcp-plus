@@ -651,33 +651,37 @@ fetched only under section 7.9, and a client MUST NOT send credentials with it.
 
 ### 6.10 The standard library (cairn)
 
-Packages written against GMCP+ need a common set of presentation functions, the
-way C programs need the C standard library. That set is the **standard library**,
-named **cairn**. It is normative in its interface and informative in its
-implementation.
+Packages written against GMCP+ need a common set of presentation functions. For
+interoperability, the suggested set is the **cairn** library, in the way the C
+standard library is the common library for C programs. cairn is a suggestion. A
+client is not required to use it.
 
 - **Interface.** cairn's modules are specified by version: the core widget
   vocabulary (section 6.4), the frame and panel calls (sections 6.8 and 6.9), and
   the helpers a package needs to draw a layout. A cairn version fixes the names,
-  arguments and behaviour of every module it contains. Two clients that ship the
-  same cairn version draw the same widgets the same way.
-- **Suggested library.** cairn is the library we suggest every client use. A client
-  that uses it gets the same behaviour, and the same packages, as every other client
-  that uses it.
+  arguments and behaviour of every module it contains.
+- **Suggested use.** We suggest that every client use cairn. Clients that use it,
+  and ports of it, behave the same way, so packages work across them.
 - **Porting.** A client on any platform SHOULD port cairn's interface to its own
-  drawing code. The port keeps the module names, arguments and behaviour of the
-  interface version, and draws each widget with the platform's own code. Ports
-  differ in how they draw, not in what they do.
-- **Host ABI.** Each port binds to that client's own host ABI (section 7.10), the
+  drawing code, so that packages behave the same across clients. A port keeps the
+  module names, arguments and behaviour of the interface version. It draws each
+  widget with the platform's own code. Ports differ in how they draw, not in what
+  they do.
+- **Host ABI.** A port binds to that client's own host ABI (section 7.10), the
   client's internal interface for libraries. A port declares the ABI version it was
-  built against, and the client resolves it as in section 7.10. One port serves one
-  client, and a client's ABI is its own.
-- **Clients.** A client MUST provide cairn, or resolve it as a library package
-  (section 7.10). A client that provides a different library MUST still meet
-  section 6.5 (fallbacks) and report every widget it cannot draw (section 7.11).
+  built against, and the client resolves it as in section 7.10. A client's ABI is its
+  own.
+- **Requirement on a client.** A client is not required to provide cairn. A client
+  that claims a feature set (section 6.11) MUST implement that feature set's
+  interface as this section specifies, whatever library it uses. A client that does
+  not claim a feature set MUST still meet section 6.5 (fallbacks) and report every
+  widget it cannot draw (section 7.11).
+- **Requirement on a package.** A package that needs cairn declares it, and the
+  client resolves it under section 7.10. A client that cannot resolve it refuses the
+  package, or runs the package on its fallbacks where the library is optional.
 
-A package that needs cairn declares it (section 7.10). The name is the only part of
-this section that is informative: a client needs the interface, not the name.
+The name cairn is informative. A client needs the interface, and the requirement is on
+the interface it claims, not on the name.
 
 ### 6.11 Feature sets and partial implementations
 
