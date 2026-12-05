@@ -322,7 +322,7 @@ epoch `E` and the last sequence number `S`:
 | `p` | `q > last + 1` | A gap. Set desync, and request a resync. |
 
 A new epoch is a snapshot with a higher `q`, so the first rule handles it. A patch
-that arrives ahead of its epoch's snapshot is a gap, and the third-last rule
+that arrives ahead of its epoch's snapshot is a gap, and the last `p` row above
 requests a resync.
 
 **Resync.** `GNext.Resync {"pkg": "Char.Vitals", "have": q}` (client to server) asks
