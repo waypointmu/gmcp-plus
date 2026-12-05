@@ -957,7 +957,7 @@ exceeded:
 | `title` | Display name. |
 | `publisher` | Optional. Name and signing key. |
 | `requires` | The GNext edition and API version needed, the features that MUST be present, and the libraries the package needs (`<library>`, section 7.10). |
-| `entry` | A script entry point, with `lang` (`lua` or `js`) and `file`. See section 7.4. |
+| `entries` | The script entry points, in order of preference, each with `lang`, `file`, `requires` and `priority` (section 7.4). |
 | `subscribe` | Data packages the package needs while it runs. |
 | `views` | The views the package offers: each with an `id`, a `kind` (`layout`, `widgets` or `panels`), a `file`, an `audience` (`all` or `client`), `requires` (feature sets and classes), and `for` when the audience is a client (section 6.12). |
 | `panels` | The panel list (section 6.8). |
@@ -969,16 +969,41 @@ A client MUST reject a package whose `package.xml` is not well-formed, whose
 
 ### 7.4 Entry points
 
-A package MAY have one entry point per language.
+A package lists one or more entry points, in order of preference. Each entry names a
+language, a file and the capabilities it needs. An entry may also say which
+clients it is for.
 
-- **One Lua entry**: a Lua package. Runs in a Lua environment.
-- **One JavaScript entry**: a JavaScript package.
-- **Both**: each runs in its own environment. A client that supports only one
-  language runs that entry and skips the other. The two entries MUST NOT assume
-  each other's state.
+```xml
+<entries>
+  <entry lang="js"  file="main-truecolor.js" requires="cell truecolor widgets" priority="1"/>
+  <entry lang="js"  file="main.js"           requires="widgets"                priority="2"/>
+  <entry lang="lua" file="main.lua"                                            priority="3"/>
+</entries>
+```
 
-The client MUST run only entries it has verified, and only in the environment the
-`lang` names.
+| Attribute | Meaning |
+|---|---|
+| `lang` | `lua` or `js`. |
+| `file` | The entry file, a module in the package (section 7.1). |
+| `requires` | Tokens, as in section 6.14: classes, colour tiers and feature sets. Optional; no tokens means any client. |
+| `priority` | The order of preference. Lower runs first. Ties are broken by document order. |
+
+**Choosing an entry (normative).**
+
+1. A client keeps the entries whose `lang` it can run and whose `requires` it meets.
+2. From those, it takes the entry with the lowest `priority`.
+3. It verifies that entry under section 7.7, and runs it.
+
+**Exactly one entry runs.** A package runs one entry. The client does not run the
+other entries. This replaces the earlier rule that a package with both languages
+ran both entries.
+
+**No entry matches.** The package still runs its layouts, which need no code. The
+client reports that the code was not run (section 7.11, reason `not_implemented`).
+
+**Shared modules.** Modules that more than one entry imports are part of the package
+and are verified with it (section 7.7). An entry imports a module by its relative
+path.
 
 ### 7.5 Terminal capability variants
 
