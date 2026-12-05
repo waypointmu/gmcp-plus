@@ -181,7 +181,8 @@ Core.Supports.Set [ "GNext.Core 1", "GNext.Cmd 1", "GNext.Subscribe 1",
                     "GNext.Layout 1", "GNext.Package 1" ]
 ```
 
-A feature is active only when both sides advertise it. A server that does not
+Integrity (`GNext.Integrity 1`, section 4.2.1) is optional and negotiated the same
+way. A feature is active only when both sides advertise it. A server that does not
 see `GNext.Core` in the list MUST NOT send any `GNext.*` message except those
 the client has asked for.
 
@@ -254,14 +255,13 @@ A server MUST answer a subscription with a full snapshot (section 4.2), then sen
 updates. A server MUST NOT send data for a package the client has not subscribed
 to.
 
-### 4.2 Data messages and their counter
+### 4.2 Data messages
 
-Every data message of a subscribed package carries one counter, `q`, and exactly
-one payload key that says what kind of message it is.
+Every data message of a subscribed package carries exactly one payload key, which
+says what kind of message it is, and an optional time:
 
 | Key | Meaning |
 |---|---|
-| `q` | The counter. Packs the epoch and the sequence number (below). Required. |
 | `f` | A **snapshot**: the whole document. Replaces the client's document. |
 | `p` | A **patch**: a JSON Merge Patch (RFC 7386). Applied to the client's document. |
 | `t` | Optional server time, in milliseconds since the Unix epoch. |
@@ -270,15 +270,46 @@ Exactly one of `f` and `p` is present. A message with both, or neither, MUST be
 dropped.
 
 ```json
-{"q":4294967297,"f":{"hp":40,"maxhp":60}}
-{"q":4294967298,"p":{"hp":38}}
+{"f":{"hp":40,"maxhp":60}}
+{"p":{"hp":38}}
 ```
 
 Merge-patch rules (RFC 7386): objects merge recursively, a `null` value deletes the
 key, and arrays and scalars replace. Package documents SHOULD use keyed maps, not
 arrays, where entries have identity, so that a patch can address one entry.
 
-**The counter.** `q` packs two numbers:
+**Plain client rules.** A client that has not negotiated integrity (section 4.2.1)
+relies on TCP for order and delivery.
+
+| Message | Condition | Action |
+|---|---|---|
+| `f` | any | Replace the document. |
+| `p` | a document is held | Apply the patch. |
+| `p` | no document is held | Drop it, and request a snapshot (section 4.2.1, resync). |
+
+**Resync.** `GNext.Resync {"pkg": "Char.Vitals"}` (client to server) asks for a
+snapshot. A client SHOULD send at most one resync per package per second. A server
+MUST answer a resync for a subscribed package with a snapshot.
+
+### 4.2.1 Integrity (optional feature GNext.Integrity)
+
+Integrity adds a counter to every data message, so a receiver can detect a gap,
+a duplicate or stale data, and so that a relay that drops or reorders messages can be
+detected. It is an optional feature, and it is negotiated.
+
+**Negotiation.** A client that implements integrity announces `GNext.Integrity 1`
+with `Core.Supports`. The server MUST send the counter only on connections where the
+client has announced it. A client that has announced it MUST accept the counter.
+A client that has not announced it receives the plain form of section 4.2.
+
+**The counter.** With integrity on, every data message also carries `q`:
+
+```json
+{"q":4294967297,"f":{"hp":40,"maxhp":60}}
+{"q":4294967298,"p":{"hp":38}}
+```
+
+`q` packs two numbers:
 
 ```
 q = epoch × 2^32 + seq
@@ -300,8 +331,8 @@ epoch `E` and the last sequence number `S`:
 
 1. To send a snapshot: `S = S + 1`, then send `{"q": E×2^32 + S, "f": document}`.
 2. To send a patch: `S = S + 1`, then send `{"q": E×2^32 + S, "p": patch}`.
-3. To start a new epoch: `E = E + 1` and `S = 0`, then send a snapshot. The
-   server MUST NOT send a patch in a new epoch before that snapshot.
+3. To start a new epoch: `E = E + 1` and `S = 0`, then send a snapshot. The server
+   MUST NOT send a patch in a new epoch before that snapshot.
 
 **Unpacking (client).** For each message:
 
@@ -325,14 +356,11 @@ A new epoch is a snapshot with a higher `q`, so the first rule handles it. A pat
 that arrives ahead of its epoch's snapshot is a gap, and the last `p` row above
 requests a resync.
 
-**Resync.** `GNext.Resync {"pkg": "Char.Vitals", "have": q}` (client to server) asks
-for a full snapshot. A client SHOULD send at most one resync per package per second.
-A server MUST answer a resync for a subscribed package with a snapshot, whose `q` is
-the next counter value for that package.
+**Resync with integrity.** `GNext.Resync {"pkg": "Char.Vitals", "have": q}` asks for a
+snapshot. The server answers with a snapshot whose `q` is the next counter value for
+that package.
 
-**Relays and plain connections.** This section describes the counter form. A direct
-connection can use a plain form that omits `q` and relies on TCP for order. That form
-is open question O9.
+**Relays.** A relay that may drop or reorder messages SHOULD announce integrity.
 
 ### 4.3 Events
 
@@ -1082,7 +1110,6 @@ A conformance test set will accompany the specification (open question O7).
 - **O5. Core widget list.** Whether the 11 core widgets in section 6.4 are the right set for version 1.
 - **O6. Expression language.** Closed. Version 1 has no expression language. Data paths in `bind` and `show_if` only; computation belongs in the package's script.
 - **O7. Conformance suite.** Who maintains it, and where it lives.
-- **O9. Plain form of data messages.** Whether a direct connection may omit `q` (section 4.2), and how the server and client agree to it. Open.
 - **O8. Overlapping mudstandards packages.** `Char.Login` and `Client.Typing` are embedded (section 14). `Discord` and `Overland` are not embedded, because packages can declare what they need. `Mudstd.Frame` is adopted (section 6.9). `Webview.Open` is refused (section 8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
 
 ---
@@ -1091,6 +1118,7 @@ A conformance test set will accompany the specification (open question O7).
 
 - **2026-12-05.** Layouts and manifests are XML. Wire messages, the registry and package data stay JSON.
 - **2026-12-05.** Device switches and view targeting are capability-first. A client-specific switch or view is permitted only where capabilities cannot tell clients apart, and must have a capability-based fallback.
+- **2026-12-05.** Data integrity (the counter `q`, section 4.2.1) is an optional feature, `GNext.Integrity`. Plain data messages (section 4.2) are the default.
 - **2026-12-05.** cairn is the standard library. Partial implementations declare feature sets (section 6.11).
 
 ## 14. Embedded packages
