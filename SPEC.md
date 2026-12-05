@@ -152,14 +152,14 @@ not mean the package is part of GMCP+.
 | `Comm.Channel` | Aardwolf, via mudstandards | Chat channels | Recognised |
 | `Group` | Aardwolf, via mudstandards | Group members | Recognised |
 | `Config` | Aardwolf, via mudstandards | Reading and changing game options | Recognised |
-| `Client.Media` | Mudlet, via mudstandards | Sound, music and video | Open (section 9.2) |
+| `Client.Media` | Mudlet, via mudstandards | Sound, music and video | Kept as Mudlet's file-playback model (section 9.2) |
 | `Client.GUI` | Mudlet, via mudstandards | Automatic UI package offer after login | Open (section 9.2) |
 | `Client.Typing` | SharpMUSH, via mudstandards | Typing indicators for the room and other scopes | **Embedded** (section 14.2) |
 | `Char.Login` | Mudlet, via mudstandards (draft) | Sending credentials and login methods | **Embedded** with security rules (section 14.1) |
 | `Mudstd.Frame.*` | mudstandards (proposal) | Frames: windows, docks, tabs, terminal and image content | **Adopted** as `GNext.Frame.*` (section 6.9) |
-| `Mudstd.Resources.*` | mudstandards (proposal) | Gauges for stats (health, mana) | Candidate, overlaps with layout bindings (O9) |
-| `Mudstd.Dialog.*` | mudstandards (proposal) | Talking to NPCs; dialogue choices | Candidate (O9) |
-| `Loci.Menu`, `Loci.Hotkey` | LociTerm, via mudstandards | Server-defined menus and hotkeys | Candidate, overlaps with command catalogue (O9) |
+| `Mudstd.Resources.*` | mudstandards (proposal) | Gauges for stats (health, mana) | Candidate, overlaps with layout bindings (O8) |
+| `Mudstd.Dialog.*` | mudstandards (proposal) | Talking to NPCs; dialogue choices | Candidate (O8) |
+| `Loci.Menu`, `Loci.Hotkey` | LociTerm, via mudstandards | Server-defined menus and hotkeys | Candidate, overlaps with command catalogue (O8) |
 | `MSDP` over GMCP | Mudhalla, via mudstandards | MSDP variables inside GMCP | Recognised, not defined |
 
 Mudstandards marks many of these as proposals. A proposal is recognised but not
@@ -755,7 +755,7 @@ A client MAY accept some Mudlet `Client.*` packages as aliases:
 | Package | Alias behaviour | Status |
 |---|---|---|
 | `Client.GUI` | Treated as a package offer: the URL is fetched and the package follows section 7, with a notice to the player. | *Open (O2)*: confirm the mapping after reading Mudlet's manual. |
-| `Client.Media` | Sounds and music. Would map to a GNext media package. | *Open (O3)*: to be specified, after reading the Mudlet standard. |
+| `Client.Media` | Kept as Mudlet's file-playback model: the server names a file and the client plays it. Separate from `GNext.Sound` (section 14.3). | Kept. Its specification is Mudlet's, cited in the references. |
 
 Each alias is documented here with its source before it is implemented.
 
@@ -777,7 +777,7 @@ There are four levels. A client states which it meets.
 | 2: GNext commands | Level 1, plus section 5 (commands). |
 | 3: GNext presentation | Level 2, plus section 6 (layout) and section 7 (packages), and the security rules of section 8. |
 
-A conformance test set will accompany the specification (section 12).
+A conformance test set will accompany the specification (open question O7).
 
 ---
 
@@ -797,21 +797,14 @@ A conformance test set will accompany the specification (section 12).
 
 ## 12. Open questions
 
-- **O1. JSON key case.** Lowercase keys (proposed), or another form? See 2.4.
+- **O1. JSON key case.** Lowercase keys (proposed), or another form? See 2.4. Open.
 - **O2. `Client.GUI`.** Exact mapping to a package offer. Needs Mudlet's own manual.
-- **O3. `Client.Media`.** Whether GNext has a media package, and how it maps to
-  Mudlet's standard.
-- **O4. Manifest schema.** The `package.xml` schema is described here by
-  example. A formal XSD is needed for conformance testing.
-- **O5. Core widget list.** Whether the 11 core widgets in section 6.4 are the right
-  set for version 1.
-- **O6. Expression language.** The `bind` and `show_if` paths are described here,
-  but not a full expression language. Whether version 1 needs one.
-- **O7. Registry format.** The package registry is separate from this
-  specification. Its format is JSON (owner decision, 2026-12-05). This
-  specification does not define it.
-- **O8. Conformance suite.** Who maintains it, and where it lives.
-- **O9. Overlapping mudstandards packages.** Embedded in 1.0: `Char.Login` and `Client.Typing` (section 14). Not embedded: `Discord` and `Overland`, which packages can declare themselves. `Mudstd.Frame` is adopted (section 6.9). `Webview.Open` is refused (section 8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
+- **O3. Registry format.** The package registry is separate from this specification. Its format is JSON or XML, and this is not yet decided. This specification does not define it.
+- **O4. Manifest schema.** The `package.xml` schema is described here by example. A formal XSD is needed for conformance testing.
+- **O5. Core widget list.** Whether the 11 core widgets in section 6.4 are the right set for version 1.
+- **O6. Expression language.** Closed. Version 1 has no expression language. Data paths in `bind` and `show_if` only; computation belongs in the package's script.
+- **O7. Conformance suite.** Who maintains it, and where it lives.
+- **O8. Overlapping mudstandards packages.** `Char.Login` and `Client.Typing` are embedded (section 14). `Discord` and `Overland` are not embedded, because packages can declare what they need. `Mudstd.Frame` is adopted (section 6.9). `Webview.Open` is refused (section 8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
 
 ---
 
@@ -1026,7 +1019,7 @@ GMCP+ changes these:
   [references/README.md](references/README.md).
 - **mudstandards.org**, the GMCP package index and the Core page. Used for the
   `Core` rules and the key-case question (O1).
-- **Mudlet's packages**, `Client.GUI` and `Client.Media`, as possible aliases (9.2).
+- **Mudlet's packages**: `Client.GUI` is a candidate alias (section 9.2). `Client.Media` is kept as Mudlet's file-playback model.
 
 ## 13. Internal precursors
 
