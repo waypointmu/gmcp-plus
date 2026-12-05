@@ -1,29 +1,64 @@
-// Bridge, JavaScript entry point (section 7.4). The layout calls these functions with {fn:name}.
-// The client's cairn-js library provides the data and element calls; these names are the ones
-// in the library's API. Nothing here sends a command: the layout's buttons do that.
-import { data, computed } from "cairn";
-
-const state = { hitUntil: 0, newContacts: new Set() };
+// Bridge entry, JavaScript (SPEC section 7.12). Core language and core API only: no cairn.
+// The layout names these functions; each receives `data`, the snapshot keyed by package.
+const state = { hit: false, newContacts: new Set() };
 
 export function start(api) {
-  // A patch to the contacts subscription adds contacts: highlight the new ones.
   api.on("data", "Space.Contacts", (doc, patch) => {
     for (const id of Object.keys(patch?.contacts ?? {})) {
       if (!(doc.contacts ?? {})[id]) state.newContacts.add(id);
     }
   });
-  // A hit (GNext.Event type hit) flickers the content area for 400 ms.
-  api.on("event", "hit", () => { state.hitUntil = Date.now() + 400; });
+  // A hit lights the content area for 400 ms.
+  api.on("event", "hit", () => {
+    state.hit = true;
+    api.timer(400, () => { state.hit = false; });
+  });
 }
 
-export function shipText(d) { return d.ship.name.toUpperCase() + "   " + d.ship.class; }
-export function stardateText(d) { return "SD " + d.ship.stardate.toFixed(1) + "   " + d.ship.mode.toUpperCase(); }
-export function statusText(d) {
-  return "HULL " + d.damage.hull.cur + "%   CORE " + d.power.core_pct + "%   LOCK " +
-         (d.contacts.lock ?? "none") + "   " + d.ship.alert.toUpperCase();
+const ship = (d) => d["Space.Ship.Status"];
+
+export function shipName(d) { return ship(d).name.toUpperCase(); }
+export function shipRegistry(d) { return ship(d).registry; }
+export function shipLocation(d) { return ship(d).location; }
+export function stardate(d) { return "SD " + ship(d).stardate.toFixed(1); }
+export function mode(d) { return ship(d).mode.toUpperCase(); }
+export function alertText(d) { return "ALERT " + ship(d).alert.toUpperCase(); }
+export function onAlert(d) { return ship(d).alert === "red" || ship(d).alert === "yellow"; }
+export function hitNow() { return state.hit; }
+export function hullPct(d) {
+  const h = d["Space.Damage.Stat"].hull;
+  return Math.round((100 * h.cur) / h.max);
 }
-export function alertText(d) { return "ALERT " + d.ship.alert.toUpperCase(); }
-export function onAlert(d) { return d.ship.alert === "red" || d.ship.alert === "yellow"; }
-export function hitNow() { return Date.now() < state.hitUntil; }
-export function hullPct(d) { return Math.round(100 * d.damage.hull.cur / d.damage.hull.max); }
-export function contactRows(d) { return Object.values(d.contacts.contacts ?? {}); }
+export function hullCoreText(d) {
+  return "CORE " + d["Space.Power"].core_pct + "%   HULL " + hullPct(d) + "%";
+}
+export function statusText(d) {
+  return "HULL " + hullPct(d) + "%   CORE " + d["Space.Power"].core_pct + "%";
+}
+export function coreText(d) { return "CORE " + d["Space.Power"].core_pct + "%"; }
+export function hullText(d) { return "HULL " + hullPct(d) + "%"; }
+export function targetLockText(d) {
+  return "TARGET LOCK: " + (d["Space.Contacts"].lock ?? "none");
+}
+export function consoleName(d) { return ship(d).mode.toUpperCase() + " CONSOLE"; }
+export function clientName() { return "SQUATCLIENT"; }
+export function shieldsWeaponsText(d) {
+  return "SHIELDS " + d["Space.Power"].shields + "%   WEAPONS " + d["Space.Power"].weapons + "%";
+}
+const POWER = ["warp", "impulse", "shields", "weapons", "sensors", "life_support"];
+const row = (d, n) => {
+  const r = Object.values(d["Space.Contacts"].contacts ?? {})[n - 1];
+  return r ? r.id + "  " + r.name + "  " + r.bearing + "  " + r.range : "";
+};
+export function contactRow1(d) { return row(d, 1); }
+export function contactRow2(d) { return row(d, 2); }
+export function contactRow3(d) { return row(d, 3); }
+export function contactRow4(d) { return row(d, 4); }
+export function contactRow5(d) { return row(d, 5); }
+export function contactRow6(d) { return row(d, 6); }
+export function powerValue1(d) { return String(d["Space.Power"][POWER[0]]).padStart(3); }
+export function powerValue2(d) { return String(d["Space.Power"][POWER[1]]).padStart(3); }
+export function powerValue3(d) { return String(d["Space.Power"][POWER[2]]).padStart(3); }
+export function powerValue4(d) { return String(d["Space.Power"][POWER[3]]).padStart(3); }
+export function powerValue5(d) { return String(d["Space.Power"][POWER[4]]).padStart(3); }
+export function powerValue6(d) { return String(d["Space.Power"][POWER[5]]).padStart(3); }
