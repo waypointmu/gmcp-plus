@@ -1,0 +1,57 @@
+# GMCP+ 1.0: specification outline
+
+Status: outline only. Each section is a placeholder to be written and reviewed.
+
+## 1. Scope and goals
+- What GMCP+ adds to GMCP 1.0 and what it leaves alone.
+- Neutrality: nothing in this spec names a server or client product.
+
+## 2. Wire layer (GMCP 1.0, unchanged)
+- Telnet option 201 framing, package names, JSON payloads.
+- `Core.Hello`, `Core.Supports.Set`, `Core.Supports.Add`, `Core.Supports.Remove`.
+- Rules a client must follow for packages it does not know (ignore them).
+
+## 3. Negotiation and feature versions
+- The `GNext.Core` handshake: version, feature list, and what a server may send.
+- Versioning per package: each package carries its own version. There is no
+  protocol version number on the wire.
+
+## 4. GNext packages
+- `GNext.Core`: handshake and feature list.
+- `GNext.Cmd`: command catalogue, typed arguments, replies.
+- `GNext.Subscribe`: subscriptions with snapshots, merge patches, sequence and epoch checks, resync.
+- `GNext.Layout`: declarative presentation (regions, widgets, fallbacks).
+- Further packages to be listed as they are specified.
+
+## 5. Declarative layout
+- Regions, widgets, theme tokens, responsive hints.
+- A layout is offered in one or more variants (graphical, terminal, panel list).
+- Fallback rules: how a client degrades what it cannot draw.
+
+## 6. Packages
+- The `package.xml` manifest: identity, version, required GNext features, entry points.
+- Entry points: Lua, JavaScript, or both. One entry point per language.
+- Terminal-capability variants: one layout, several capability targets, or
+  separate layouts per capability.
+- Panel-list fallback: a package may offer a plain list of panels or widgets
+  for clients that do not want the full graphical layout, and the client may
+  choose predefined panels or widgets from its own settings instead.
+- Archive: zstd-compressed container with `package.xml` at the root.
+- Signatures (ed25519), hashes (sha256), pinning, and sandbox limits.
+
+## 7. Permissions and sandboxing
+- What a package may read and do, and when a client must ask.
+
+## 8. Compatibility
+- Behaviour for clients without GNext.
+- Behaviour for servers without GNext.
+- Alias policy for namespaces introduced by other clients (for example Mudlet's
+  `Client.*` packages): which are accepted as aliases and under what conditions.
+
+## 9. Open questions
+- Whether Client.GUI and Client.Media are adopted as aliases or re-specified.
+- Final name of the presentation library (the standard names the layout, not
+  the library that draws it).
+
+## Appendix A. Message catalogue
+## Appendix B. Changes from GMCP 1.0
