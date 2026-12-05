@@ -892,6 +892,91 @@ version 1 MUST still work with a server that offers version 2.
 5. A client MUST send `stopped` when the idle time passes, and when the player
    sends or cancels the line.
 
+### 14.3 GNext.Sound
+
+`GNext.Sound` is GMCP+'s semantic sound model. The server names an event; the
+client decides what the event sounds like, from a sound map and the player's own
+choices. The server never names a file. For the file-playback model that Mudlet
+and MSP use, see `Client.Media` (section 9.2). The two are separate and both may
+be used.
+
+**Messages.**
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `GNext.Sound.Play {event or sound, key?, params?, volume?, pan?, priority?, loop?, fade_ms?, pack?}` | server to client | Play an event, or a named sound from the active sound pack. |
+| `GNext.Sound.Stop {key? or event? or all?, fade_ms?}` | server to client | Stop sounds by key, by event, or all of them. |
+
+- `event` is resolved through the client's sound map. `sound` names a sound in
+  the active pack. At least one is required.
+- `volume` (0 to 1) multiplies the player's volume. `pan` is -1 to 1.
+  `priority` is 0 to 9; the default comes from the event table below.
+- `key` (up to 32 characters) is a handle. Playing a key that is already playing
+  **replaces** it, which is how an escalating sound works. A stop with a key or
+  event may fade out, and then play the event's `on_stop` sound if the sound map
+  defines one.
+- `pack` names a sound pack other than the one the client uses now.
+
+**Limits (normative).**
+
+1. A client MUST support at least 16 simultaneous voices. When all are in use, it
+   stops the lowest-priority voice (then the oldest), and drops a new event whose
+   priority is below every playing voice.
+2. A client MAY drop more than 20 `GNext.Sound.Play` messages per second.
+3. A client MUST ignore `GNext.Sound.*` when the player has sound off.
+4. A client MUST NOT keep sounds playing across a change of scope the
+   server signals as ending them.
+
+**Core event vocabulary.** Event names are lowercase, match
+`^[a-z][a-z0-9_]{0,31}$`, and are grouped by category. Each category can be muted
+by the player. The vocabulary below is generic: games with other needs define their
+own events in their own namespace, with a fallback to the nearest core event.
+
+| Category | Events (default priority) |
+|---|---|
+| `alert` | `alert` (8), `alert_off` (8), `warning` (8), `alarm` (9) |
+| `weapon` | `fire` (6), `launch` (6) |
+| `impact` | `hit` (6), `explosion` (8), `destroyed` (9) |
+| `system` | `power_up` (5), `power_down` (5), `open` (3), `close` (3), `engage` (7), `disengage` (7) |
+| `ambient` | `loop` (1), `travel` (3) |
+| `ui` | `notify` (6), `select` (2), `confirm` (3), `error` (4) |
+
+Parameters are numbers from 0 to 1 unless the event says otherwise. For example,
+`impact.hit` takes `damage`, and a client scales its loudness and choice of sound
+with it.
+
+**Sound maps and packs.** A sound pack is a signed package (section 7) that
+contains audio files and a sound map. The map links events to files, with
+optional loop, volume, staging (a sound that changes over time) and variants. A
+pack may include a synthesiser recipe for events it does not supply a file for.
+Pack audio is limited to 60 seconds and 2 MiB per file, in Ogg or WAV.
+
+**Player controls (normative).** The client MUST offer, at least:
+
+- Master volume, and sound off.
+- Volume and mute for each category.
+- Per-event overrides, for example "never play `ui.select`".
+- A choice of sound set (below), or none.
+
+`volume` and `priority` in `GNext.Sound.Play` are advisory to these settings. The
+player's choices win.
+
+**Sound sets and the player's own files.** A client MAY let the player add their
+own files for an event, in a local folder that is never part of a pack, never
+uploaded, and never referenced by the server by file name. A sound set maps
+events to file names inside that folder, and contains no audio. The client
+resolves each event in this order: the player's file, then the pack's sample, then
+the pack's recipe, then the terminal bell where the event asks for it, then
+silence. A partly filled folder therefore works.
+
+**Terminal fallback.** A client that cannot play sound ignores `GNext.Sound.*`. A
+terminal client MAY ring the bell (`BEL`, 0x07) for an event marked as needing
+attention, if the player has enabled it. It MUST NOT print sound messages as text.
+
+**Client.Media compatibility.** A client that plays `Client.Media` SHOULD route
+that playback through the same master volume and mute. `Client.Media` is not
+subject to the category and event rules above.
+
 ---
 
 ## Appendix A. Message catalogue
@@ -910,6 +995,7 @@ version 1 MUST still work with a server that offers version 2.
 | `GNext.Frame.Terminal`, `GNext.Frame.Image` | server to client | 6.9 |
 | `GNext.Frame.Opened`, `GNext.Frame.Closed`, `GNext.Frame.Resized` | client to server | 6.9 |
 | `Char.Login.Default`, `Char.Login.Credentials`, `Char.Login.Result` | both | 14.1 |
+| `GNext.Sound.Play`, `GNext.Sound.Stop` | server to client | 14.3 |
 | `Client.Typing.Settings`, `Client.Typing.Local.Prefixes`, `Client.Typing.Local.State`, `Client.Typing.Local.Event` | both | 14.2 |
 
 ## Appendix B. Relationship to the CMCP precursor
