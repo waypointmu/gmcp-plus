@@ -1044,6 +1044,21 @@ lists single widgets with `<use ref="id"/>`.
 5. **Stored per player.** The choices are kept per package and per player, across
    sessions.
 
+### 6.16 Presentations of a view
+
+A **presentation** is one way of showing a view to the player. A view offers presentations
+from its alternatives (section 7.3), and the client offers the ones that match it:
+
+| Presentation | Made from | Matches when |
+|---|---|---|
+| **Immersive** | A `<layout>` alternative with `kind="layout"` (the default kind). | Its `requires` are met. |
+| **Widgets** | A `<layout kind="widgets">` alternative, with the player's catalogue choice (section 6.15). | Its `requires` are met. |
+
+The client offers every presentation that matches (section 4.5, rule 2), and the player
+chooses one. Where one view has several immersive alternatives, the one with the most
+specific match is the presentation offered for that class (section 6.14). The text
+presentation is always available: it is the textport with the panel list (section 6.8).
+
 ---
 
 ## 7. Packages
