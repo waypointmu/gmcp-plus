@@ -155,8 +155,7 @@ not mean the package is part of GMCP+.
 | `Client.Media` | Mudlet, via mudstandards | Sound, music and video | Open (section 9.2) |
 | `Client.GUI` | Mudlet, via mudstandards | Automatic UI package offer after login | Open (section 9.2) |
 | `Client.Typing` | SharpMUSH, via mudstandards (proposal) | "Typing" indicators | Recognised only |
-| `Webview.Open` | BeipMu, via mudstandards | Open a web view | Candidate for GNext (open question O9) |
-| `Mudstd.Frame.*` | mudstandards (proposal) | Frames: external windows, web views | Candidate, overlaps with layout panels (O9) |
+| `Mudstd.Frame.*` | mudstandards (proposal) | Frames: windows, docks, tabs, terminal and image content | **Adopted** as `GNext.Frame.*` (section 6.9) |
 | `Mudstd.Resources.*` | mudstandards (proposal) | Gauges for stats (health, mana) | Candidate, overlaps with layout bindings (O9) |
 | `Mudstd.Dialog.*` | mudstandards (proposal) | Talking to NPCs; dialogue choices | Candidate (O9) |
 | `Loci.Menu`, `Loci.Hotkey` | LociTerm, via mudstandards | Server-defined menus and hotkeys | Candidate, overlaps with command catalogue (O9) |
@@ -487,6 +486,75 @@ A client MAY replace a package's panels with its own predefined panels. The
 player chooses them in the client's settings. The package's panel list is the
 default. A client MUST NOT reorder or hide panels without the player choosing it.
 
+Panels are drawn as frames (section 6.9) when the client supports frames. A
+client without frames draws the panel list as plain text, as described in
+section 6.1.
+
+### 6.9 Frames: paneling (adopted from Mudstd.Frame)
+
+Frames are the windows of a layout. GMCP+ adopts the `Mudstd.Frame` package
+(see the [Frame page](https://mudstandards.org/gmcp/mudstandards_frame)) as its
+paneling mechanism, with these changes:
+
+1. **Names.** Messages use TitleCase under `GNext.Frame.*`, per section 2.4. The
+   field names and value sets are unchanged, so a client that implements
+   `Mudstd.Frame` already knows most of them.
+2. **Content kinds.** `terminal` and `image` only. `webview` is removed. A web
+   view would need its own specification, with a permission the player grants,
+   and no server-supplied headers (section 8).
+3. **Aliases.** A client MAY accept the `mudstd.frame.*` names as aliases of the
+   `GNext.Frame.*` messages with the same fields.
+
+**Negotiation.** A client sends `GNext.Frame.Support` after the handshake, or
+when the server asks, listing the frame types and content kinds it can draw:
+
+```json
+GNext.Frame.Support {"type": ["external", "docked", "floating", "child", "tab"],
+                     "content": ["terminal", "image"]}
+```
+
+**Opening and closing.** The server sends `GNext.Frame.Open {id, type, content,
+align?, label?, parent?, sizeValue?, sizeUnit?, details?}`. `type` is one of:
+
+| Type | Meaning |
+|---|---|
+| `external` | A window outside the main area. Opening it does not resize the main area. |
+| `docked` | Docked to a side (`align`: `top`, `bottom`, `left`, `right`). Reduces the main area. |
+| `floating` | A window above the main area. |
+| `child` | A region split off from its `parent` frame. |
+| `tab` | An alternative to the `parent` frame, shown as a tab. |
+
+`sizeUnit` is `c` (characters), `px` (pixels) or `%`. `details` carries optional
+`background`, `opacity`, `scrolling`, `resizeable`, `closeable` and `label`. A
+client MAY ignore any detail it does not implement.
+
+`GNext.Frame.Close {id}` asks the client to close a frame.
+
+**Content.** `GNext.Frame.Terminal {id, ansi, clear?}` writes text to a
+`terminal` frame. `GNext.Frame.Image {id, image}` sets the image of an `image`
+frame, as an `https` URL or an inline `base64:` value.
+
+**Events from the client.**
+
+| Event | Sent when |
+|---|---|
+| `GNext.Frame.Opened {id, sizeChar, sizePixel?}` | A frame opens or reopens. Gives the server the frame size. |
+| `GNext.Frame.Closed {id, reason}` | A frame closes. `reason` is `system` or `user`. |
+| `GNext.Frame.Resized {id, sizeChar, sizePixel?}` | The size changes by a whole character cell. Sent after a resize finishes, not during it. |
+
+**Relation to layouts.** A layout region that needs a window is realised as a
+frame with the same `id`. A layout does not need frames: a client without frames
+draws the same regions inline, or as a panel list (section 6.8).
+
+**Fallback.** A client that cannot draw a frame type falls back to `tab` of the
+main area, or drops the frame. Either way the main text pane stays complete. A
+server MUST NOT send information only to a frame that the main text does not
+also carry. Frames are for presentation, not for information the player needs.
+
+**Security.** Frames do not change the rules of section 8. A `terminal` frame is
+text, and its ANSI is limited to the client's colour depth. An `image` URL is
+fetched only under section 7.9, and a client MUST NOT send credentials with it.
+
 ---
 
 ## 7. Packages
@@ -659,7 +727,13 @@ signing key.
 Permissions are named as `scope.action`, for example `fs.read`, `net.fetch`,
 `store.write`. A client MUST refuse a permission it does not define.
 
-### 8.4 Hostile content
+### 8.4 Refused: web views
+
+A server MUST NOT open a web view in the client, and no GMCP+ message carries a URL
+that a client opens as a page. `Webview.Open` is refused, including its request
+headers, which can carry credentials.
+
+### 8.5 Hostile content
 
 A client MUST treat a server's text, names and hints as text. A layout MUST NOT
 be able to make a client run a command the player has not seen, if the verb is
@@ -737,7 +811,7 @@ A conformance test set will accompany the specification (section 12).
   specification. Its format is JSON (owner decision, 2026-12-05). This
   specification does not define it.
 - **O8. Conformance suite.** Who maintains it, and where it lives.
-- **O9. Overlapping mudstandards packages.** Which candidate packages in section 2.5 (`Webview.Open`, `Mudstd.Frame.*`, `Mudstd.Resources.*`, `Mudstd.Dialog.*`, `Loci.Menu`, `Loci.Hotkey`) GNext should define, and which are better left to their own specifications, because they overlap with `GNext.Layout` panels, layout bindings, the command catalogue, or dialogue.
+- **O9. Overlapping mudstandards packages.** `Mudstd.Frame` is adopted (section 6.9). `Webview.Open` is refused (section 8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
 
 ---
 
@@ -753,6 +827,9 @@ A conformance test set will accompany the specification (section 12).
 | `GNext.Event` | server to client | 4.3 |
 | `GNext.Cmd`, `GNext.Cmd.Reply` | both | 5.1 |
 | `GNext.Package.Offer`, `GNext.Package.State` | both | 7.9 |
+| `GNext.Frame.Support`, `GNext.Frame.Open`, `GNext.Frame.Close` | both | 6.9 |
+| `GNext.Frame.Terminal`, `GNext.Frame.Image` | server to client | 6.9 |
+| `GNext.Frame.Opened`, `GNext.Frame.Closed`, `GNext.Frame.Resized` | client to server | 6.9 |
 
 ## Appendix B. Relationship to the CMCP precursor
 
