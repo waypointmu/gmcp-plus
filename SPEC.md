@@ -724,8 +724,8 @@ A layout or a package changes for a client only through the rules below.
 capabilities. A `<when>` test may combine:
 
 - `class`: `graphical`, `cell` or `text` (section 6.1).
-- `color`: the least colour depth the client must have, from `16`, `256` or
-  `truecolor`. The client's answer comes from telnet (section 3.2).
+- `color`: the least colour tier the client must have, from `mono`, `ansi16`,
+  `ansi256` or `truecolor` (section 6.14). The client's answer comes from telnet (section 3.2).
 - `above` and `below`: the width in cells.
 - `feature`: a cairn feature set the client declares (section 6.11).
 
@@ -772,6 +772,63 @@ when a player mans a console, without drawing the full layout. A package MAY off
 widget-set view for a console and a layout view for clients that want the full
 display. Widget sets are predefined in the package. The server does not generate
 them.
+
+### 6.14 Serving layouts by capability
+
+A layout targets a capability profile. The profile is built from four tiers:
+**class**, **colour**, **width** and **feature sets**.
+
+**Class (section 6.1).** `graphical`, `cell` or `text`.
+
+**Colour tiers.** Telnet reports colour (section 3.2). The tiers are, from lowest:
+
+| Tier | Meaning | Source |
+|---|---|---|
+| `mono` | No colour. Emphasis by weight, case and symbols only. | No colour bit in the telnet answer. |
+| `ansi16` | The 16 ANSI colours. | The ANSI bit, without the 256 bit. |
+| `ansi256` | The 256-colour palette. | The 256-colour bit, without the truecolor bit. |
+| `truecolor` | 24-bit colour. | The truecolor bit. |
+
+A graphical client reports the `truecolor` tier, because it draws its own colour.
+A client that reports more than one tier is treated as having the highest.
+
+**Width.** The number of cells across, from the telnet window size (NAWS). `width`
+tests use `above` and `below` (section 6.12).
+
+**Feature sets.** The cairn feature sets the client declares (section 6.11).
+
+**Requirements.** A view's `requires` (section 7.3), and a `<when>` test (section
+6.12), are lists of tokens. A token is a class (`graphical`, `cell`, `text`), a colour
+tier (`mono`, `ansi16`, `ansi256`, `truecolor`), or a feature set name. A colour
+token means **at least that tier**. A client meets a list when it meets every token.
+For example, `requires="cell ansi256 widgets"` is a cell client with at least 256
+colours that declares the `widgets` feature set.
+
+**Choosing a view (normative).** For each screen or panel, the client considers the
+views that match it, and uses the most specific one. A view is more specific when
+it lists more tokens. Views with the same number of tokens are tried in document
+order. A view with `audience="client"` (section 6.12) is tried first.
+
+**Floor (normative).** A package that offers a `cell` or `graphical` view MUST also
+offer a view that needs no class and no colour token, `requires=""`. The client uses
+that view when no richer view matches. A package with only a `text` view needs no
+floor, because the text view already works everywhere.
+
+**Profiles.** A layout built for one tier SHOULD be built to degrade into the tier
+below it. The usual split is:
+
+- one `graphical` view with full detail, for GUI clients;
+- one `cell truecolor` view, for terminals with 24-bit colour;
+- one `cell ansi256` view, for terminals with 256 colours;
+- one `cell ansi16` view, for terminals with 16 colours;
+- one `cell mono` view, for monochrome terminals, or a plain view as the floor.
+
+A package does not need all five. It needs the views its layout actually changes.
+The rest are covered by the floor and the fallbacks (section 6.5).
+
+**Encoding.** Character encoding is not a tier. A client that cannot render UTF-8
+receives the text in its encoding (section 3.2), and a package uses only the
+characters the floor view names.
 
 ### 6.13 The text comes first (client requirements)
 
