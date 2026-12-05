@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The immersive helm station for a graphical client. Widgets sit on the anchors of
+     helm-frame.svg. The alert pill and the frame recolour from script. -->
+<layout format="1" id="helm-gui" version="1.0.0">
+  <tokens>
+    <token name="color.accent" value="#ff9900"/>
+  </tokens>
+  <art src="art/helm-frame.svg">
+    <svg-part ref="alert-pill" fill="{fn:alertFill}"/>
+    <svg-part ref="frame" fill="{fn:frameFill}"/>
+  </art>
+  <screen id="helm" title="Helm">
+    <viewscreen id="view" anchor="viewscreen" heading="{@Space.Nav:heading}"
+                contacts="{@Space.Contacts:contacts}"/>
+    <radar id="radar" anchor="radar-area" contacts="{@Space.Contacts:contacts}"
+           selected="{fn:selectedCid}" fallback="contact-picker table">
+      <on event="select" set="ui.cid" to="$value"/>
+    </radar>
+    <label id="readout" anchor="readout-area"
+           text="{fn:speedReadout}"/>
+    <table id="contacts" anchor="readout-area" rows="{@Space.Contacts:contacts}" selectable="true">
+      <on event="select" set="ui.cid" to="$value"/>
+    </table>
+    <hbox anchor="controls-area" gap="1c">
+      <button id="stop" label="Stop" cmd="helm.stop"/>
+      <button id="engage" label="Engage" cmd="nav.engage" args='{"mode":"impulse"}'/>
+      <button id="dock" label="Dock" cmd="helm.dock" args='{"cid":"{fn:selectedCid}"}'/>
+      <button id="undock" label="Undock" cmd="helm.undock"/>
+    </hbox>
+    <textport id="text" anchor="text-area"/>
+  </screen>
+</layout>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <!-- Placeholder LCARS frame. Each named group is an anchor (section 6.2). -->
+  <rect x="0" y="0" width="1600" height="900" fill="#0b1324"/>
+  <g id="frame"><path d="M40 40 H1560 V90 H40 Z" fill="#2a3e6a"/></g>
+  <g id="alert-pill"><rect x="1300" y="50" width="240" height="30" rx="15" fill="#5fd3e0"/></g>
+  <g id="viewscreen"><rect x="60" y="120" width="880" height="420" rx="12" fill="#0d1628" stroke="#24345a"/></g>
+  <g id="radar-area"><rect x="960" y="120" width="300" height="300" rx="12" fill="#0d1628" stroke="#24345a"/></g>
+  <g id="readout-area"><rect x="1280" y="120" width="260" height="300" rx="12" fill="#0d1628" stroke="#24345a"/></g>
+  <g id="controls-area"><rect x="60" y="560" width="1480" height="120" rx="12" fill="#111c33" stroke="#24345a"/></g>
+  <g id="text-area"><rect x="60" y="700" width="1480" height="160" rx="12" fill="#070d1a" stroke="#24345a"/></g>
+</svg>

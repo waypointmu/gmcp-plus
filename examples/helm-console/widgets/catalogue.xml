@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The helm widgets a player can choose from (section 6.15). -->
+<widgets format="1">
+  <widget id="readout" name="Speed and bearing" group="navigation" default="true">
+    <label id="readout" text="{fn:speedReadout}"/>
+  </widget>
+  <widget id="hull" name="Hull" group="damage" default="true">
+    <bar id="hull" value="{@Space.Damage.Stat:hull.cur}" max="{@Space.Damage.Stat:hull.max}" label="HULL"/>
+  </widget>
+  <widget id="contacts" name="Contact list" group="sensors" default="true">
+    <table id="contacts" rows="{@Space.Contacts:contacts}" selectable="true"/>
+  </widget>
+  <widget id="stop" name="Stop" group="navigation" default="false">
+    <button id="stop" label="Stop" cmd="helm.stop"/>
+  </widget>
+</widgets>

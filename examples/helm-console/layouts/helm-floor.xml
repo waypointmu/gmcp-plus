@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The floor: needs no class and no colour (section 6.14). Every client can draw it. -->
+<layout format="1" id="helm-floor" version="1.0.0">
+  <screen id="helm" title="Helm">
+    <vbox>
+      <label id="readout" text="{fn:speedReadout}"/>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>

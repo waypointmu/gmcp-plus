@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<package id="example-helm" version="1.0.0" format="1">
+  <title>Example helm station</title>
+  <publisher name="Example Games" key="ed25519:4Qm..."/>
+  <requires edition="1" api="1">
+    <feature>GNext.Layout</feature>
+    <feature>GNext.Subscribe</feature>
+  </requires>
+  <subscribe pkg="Space.Nav"/>
+  <subscribe pkg="Space.Contacts"/>
+  <subscribe pkg="Space.Damage.Stat"/>
+  <entries>
+    <entry lang="js" file="scripts/js/main.js" priority="1">
+      <library id="cairn" version="^1.0"/>
+    </entry>
+    <entry lang="lua" file="scripts/lua/main.lua" priority="2">
+      <library id="cairn" version="^1.0" optional="true">
+        <feature name="panels" version="1" optional="true"/>
+      </library>
+    </entry>
+  </entries>
+  <widgets file="widgets/catalogue.xml"/>
+  <views>
+    <view name="helm">
+      <layout file="layouts/helm-gui.layout.xml" requires="graphical layout widgets"/>
+      <layout file="layouts/helm-tui.layout.xml" requires="cell widgets"/>
+      <layout file="layouts/helm-widgets.layout.xml" kind="widgets" requires="widgets"/>
+      <layout file="layouts/helm-floor.xml" requires=""/>
+    </view>
+  </views>
+  <permission name="store.write" reason="Remember your window layout"/>
+</package>
