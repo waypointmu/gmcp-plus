@@ -10,6 +10,28 @@ Status: outline only. Each section is a placeholder to be written and reviewed.
 - Telnet option 201 framing, package names, JSON payloads.
 - `Core.Hello`, `Core.Supports.Set`, `Core.Supports.Add`, `Core.Supports.Remove`.
 - Rules a client must follow for packages it does not know (ignore them).
+- Lineage and credit: see [references/README.md](references/README.md) (ATCP, MSDP, ATCP2, GMCP).
+
+### 2.1 How this spec reads GMCP 1.0
+- States which GMCP behaviour we rely on and cite the reference text for each.
+- Where GMCP leaves a detail open (for example, an empty payload or a
+  repeated `Core.Supports.Set`), we say how GMCP+ reads it and why.
+- Status: to write. The primary GMCP reference text is not yet linked in
+  [references/sources.md](references/sources.md).
+
+### 2.2 How Mudlet reads GMCP
+- Describes Mudlet's handling of GMCP messages and its `Client.*` packages,
+  as far as it affects interoperability: `Client.GUI` (auto-install after
+  login), `Client.Media` (MCMP), and `.mpackage` packages.
+- Each Mudlet behaviour is cited from Mudlet's own documentation, not from a
+  summary.
+- Status: to write. Several Mudlet sources are still unverified (see
+  [references/sources.md](references/sources.md)).
+
+### 2.3 Packages built on GMCP by others
+- Lists packages from other lineages that GMCP+ accepts as aliases, with the
+  condition for each (for example, `Client.GUI` and `Client.Media`).
+- Each entry names its origin and licence in [references/README.md](references/README.md).
 
 ## 3. Negotiation and feature versions
 - The `GNext.Core` handshake: version, feature list, and what a server may send.
