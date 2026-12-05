@@ -61,9 +61,3 @@ and the claim must be checked before it enters the spec.
 ## Markup
 
 - Pueblo, MXP: no primary source checked yet. Status: **Unverified**.
-
-## CobraMUSH
-
-- CobraMUSH is the first server to run CMCP 0.2, using the `Cobra.*` packages.
-  It did not create GMCP, MSDP, or any GMCP package name in the lineage above.
-  Status: **Unverified**; we need its own link and license terms.

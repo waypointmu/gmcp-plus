@@ -24,8 +24,7 @@ checked.
 | MCMP (`Client.Media`) | Mudlet developers, from MSP | Media events (sound, music, video) advertised with `Core.Supports` | [sources.md](sources.md#mcmp) |
 | MCP 2.1 | MOO/MUCK community | Prior art for out-of-band framing and multiline values; not used on the wire | [sources.md](sources.md#mcp-21) |
 | Pueblo, MXP | Chaco Communications; Zugg | Prior art for in-band markup; the fallback story for old clients | [sources.md](sources.md#markup) |
-| CMCP 0.2 | WaypointMU (formerly internal) | The first edition of the CMCP wire, built for CobraMUSH with `Cobra.*` packages. GNext does not use `Cobra.*`; `cmcp-0.2` keeps them only so CobraMUSH still works | this repository's history |
-| CobraMUSH | CobraMUSH project | The first server to run CMCP 0.2. It is a reference server, not the origin of GMCP or any GMCP package name | [sources.md](sources.md#cobramush) |
+| CMCP 0.2 | WaypointMU | An internal precursor, built as a proof of concept and never deployed. GMCP+ takes lessons from it, not its wire packages | this repository's history |
 
 ## What is not credited yet
 
