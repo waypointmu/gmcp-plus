@@ -1,9 +1,0 @@
-{
-  "message": "GNext.Package.State",
-  "body": {
-    "id": "example-console",
-    "version": "1.0.0",
-    "state": "refused",
-    "reason": "missing_library"
-  }
-}

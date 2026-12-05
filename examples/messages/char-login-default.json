@@ -1,8 +1,0 @@
-{
-  "message": "Char.Login.Default",
-  "body": {
-    "type": [
-      "password-credentials"
-    ]
-  }
-}

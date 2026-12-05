@@ -1,0 +1,1 @@
+GNext.Support.Report {"package":"example-console","items":[{"kind":"widget","name":"radar","reason":"unsupported_widget"},{"kind":"library","name":"cairn","lang":"lua","reason":"missing_library"}]}

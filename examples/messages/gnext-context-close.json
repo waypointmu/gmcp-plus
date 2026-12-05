@@ -1,7 +1,0 @@
-{
-  "message": "GNext.Context.Close",
-  "body": {
-    "id": "helm",
-    "reason": "user"
-  }
-}
