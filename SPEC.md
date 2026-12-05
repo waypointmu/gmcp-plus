@@ -548,7 +548,16 @@ The XML rules are:
 | `accessible-name` | The accessible name of the node. |
 | `id` | The identifier of the node. Required when the node is bound, addressed by an action, or used as a frame id (section 6.9). |
 | `<on event="click" cmd="verb" args='{...}'/>` | An action child (section 6.6). |
+| `<art src="art/x.svg">` | An SVG file of the package. Its named groups are anchors (below). |
+| `anchor="group-id"` | Places the node over the named group of the layout's `<art>`. The node takes that group's bounds. |
+| `<svg-part ref="group-id" fill="{fn:name}"/>` | Recolours a named group of the `<art>` from script. |
 | `<when>` and `<variant>` | Device switches (section 6.12). |
+
+A layout may place its nodes on an SVG drawing. The drawing is a file of the package
+(section 7.1). Each named group in it is an **anchor**. `<art>` names the file, and a node
+with `anchor="group-id"` takes that group's bounds. A `<svg-part>` recolours a group from
+script, through a function, with the same rules as a bound value. A client that cannot
+draw SVG uses the fallback of the node (section 6.5), or places the node by its own grid.
 
 A layout reads game state in two ways only:
 
