@@ -405,13 +405,13 @@ A `context` has:
 
 | Field | Meaning |
 |---|---|
-| `type` | `console`, `room`, `event` or `dock` (core types), or a type a package defines in its own namespace. |
-| `id` | The identifier of the thing the context is about (for example the console's name). |
+| `type` | The game's name for the kind of context. The specification defines no context types. A game uses its own names. |
+| `id` | The identifier the game gives the context. The client uses it, with the type and the game origin, as the key for the player's remembered choice (rule 6). |
 | `label` | Optional. The name the player sees. |
 | `view` | Optional. The `name` of a view the package offers. The client chooses among that view's alternatives (section 6.14). |
 
 ```json
-{"rev": 3, "op": "push", "context": {"type": "console", "id": "helm", "label": "Helm", "view": "console-gui"}}
+{"rev": 3, "op": "push", "context": {"type": "post", "id": "helm", "label": "Helm", "view": "console"}}
 {"rev": 4, "op": "pop"}
 ```
 
@@ -430,7 +430,8 @@ A `context` has:
    If there is no `view`, or no view matches, the client shows its text view for the
    context.
 6. **Remembered per context.** The client remembers the player's choice for each context
-   id, such as a console, and offers it again the next time the player mans that console.
+   type and id, and offers it again the next time the same context is pushed. The server
+   sends only the context and its view. The client decides what the player sees.
    The player can change the choice at any time. A new context uses the `layout_mode`
    default (section 6.14).
 3. **Text is never replaced.** A context changes the screen, never the textport
@@ -1862,5 +1863,5 @@ They are examples, not conformance tests (open question O7).
 - **Integrity counter, `q`.** The counter that packs epoch and sequence (section 4.2.1).
 - **View.** A named unit that holds layout alternatives (section 7.3).
 - **Audience.** Who may use a layout alternative: `all` or one named client (section 6.12).
-- **Console.** A place in the game the player can man. A context of type `console`
-  (section 4.5).
+- **Context type.** The game's name for a kind of context. The specification defines
+  none (section 4.5).
