@@ -1113,7 +1113,7 @@ ships no tween code of its own.
 |---|---|
 | `ref` | The node, anchored group or svg-part to animate. |
 | `id` | Names the transition, so another may name it in `after`. Optional. |
-| `after` | The `id` of a transition that must finish first. Chains run in order. Optional. |
+| `after` | The `id` of a transition that must finish first. Its `delay` then counts from that finish. A transition that was stopped counts as finished. A cycle of `after` references is refused at load. Optional. |
 | `on` | The trigger. For a transition: `show`, `hide`, `change` (the node's bound value changed), `event:<type>` (a `GNext.Event` of that type, section 4.3), or `expand` or `shrink` for the textport. For a state: `hover`, `down`, `focus`, `selected`. Several triggers are separated by `\|`. An `<animate>` may also take `on` and `for` (its duration in ms) for a one-shot effect. |
 | `to`, `from` | Property values, as `name:value` pairs separated by commas. `from` defaults to the current value. |
 | `ms` | Duration in milliseconds, 0 to 5000. Default 200. |
@@ -1212,6 +1212,10 @@ point (section 7.4). They run in the package's sandbox like any other code-behin
 4. **No hold-up.** An animation does not delay input, output or the next frame's data.
 5. **Bounds.** A package may declare at most 64 transitions and states per layout. A
    `ms` above 5000 is refused.
+6. **Chaining.** `after` (on a transition) and `cairn.anim.sequence` express the same
+   order; a layout uses `after` and code uses `sequence`. `cairn.anim.parallel` starts
+   handles together. A handle that is stopped or finishes releases the transitions that
+   wait on it, in the same way.
 
 
 ---
