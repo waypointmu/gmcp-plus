@@ -115,6 +115,7 @@ Within level 3, three feature sets are claimed separately: `layout` and `widgets
 - **O6. Expression language.** Closed. Version 1 has no expression language. Data paths in `bind` and `show_if` only; computation belongs in the package's script.
 - **O7. Conformance suite.** Who maintains it, and where it lives.
 - **O8. Overlapping mudstandards packages.** `Char.Login` and `Client.Typing` are embedded (section 2.6). `Discord` and `Overland` are not embedded, because packages can declare what they need. `Mudstd.Frame` is adopted (section 3.2.9). `Webview.Open` is refused (section 3.1). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
+- **O9. Lua versions for cairn-lua.** One build compatible with Lua 5.1 and 5.4, or a build per version. Untested: cairn-lua has only been run under Lua 5.1. Decide once a 5.4 interpreter is available to test against. The package side already declares its Lua version per entry (section 3.3.4), so this does not block it.
 
 ---
 
