@@ -8,6 +8,9 @@ describes. They are examples, not a conformance suite (open question O7).
 - `package/layouts/console-gui.layout.xml` and `console-tui.layout.xml` are the same
   screen for a graphical client and a terminal client. The terminal layout adds colour and
   width variants (sections 6.12 and 6.14).
+- A context names its view by logical name, `"view": "console"`. The package offers
+  `console-gui` and `console-tui` under that name, and the client picks the one that matches
+  its capabilities (section 6.14). The server never needs to know which one.
 - `messages/` holds one JSON file per wire message, with the field values from the
   specification.
 

@@ -18,13 +18,13 @@
     </entry>
   </entries>
   <views>
-    <view id="console-gui" kind="layout" file="layouts/console-gui.layout.xml"
+    <view id="console-gui" name="console" kind="layout" file="layouts/console-gui.layout.xml"
           audience="all" requires="graphical layout widgets"/>
-    <view id="console-tui" kind="layout" file="layouts/console-tui.layout.xml"
+    <view id="console-tui" name="console" kind="layout" file="layouts/console-tui.layout.xml"
           audience="all" requires="cell widgets"/>
     <view id="console-panels-alt" kind="widgets" file="layouts/console-panels-alt.xml"
           audience="client" for="ExampleClient"/>
-    <view id="console-floor" kind="widgets" file="layouts/console-floor.xml"
+    <view id="console-floor" name="console" kind="widgets" file="layouts/console-floor.xml"
           audience="all" requires=""/>
   </views>
   <permission name="store.write" reason="Remember your window layout"/>

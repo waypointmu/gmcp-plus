@@ -11,7 +11,7 @@
       {
         "type": "console",
         "id": "helm",
-        "view": "console-gui"
+        "view": "console"
       }
     ]
   }

@@ -408,7 +408,7 @@ A `context` has:
 | `type` | `console`, `room`, `event` or `dock` (core types), or a type a package defines in its own namespace. |
 | `id` | The identifier of the thing the context is about (for example the console's name). |
 | `label` | Optional. The name the player sees. |
-| `view` | Optional. The id of a view the package offers for this context (section 7.3). |
+| `view` | Optional. The `id` of a view the package offers, or its logical `name`. A name selects the best matching view with that name (section 6.14). |
 
 ```json
 {"rev": 3, "op": "push", "context": {"type": "console", "id": "helm", "label": "Helm", "view": "console-gui"}}
@@ -879,6 +879,13 @@ views that match it, and uses the most specific one. A view is more specific whe
 it lists more tokens. Views with the same number of tokens are tried in document
 order. A view with `audience="client"` (section 6.12) is tried first.
 
+**Logical names.** Several views may share a `name`, such as `console`, when they serve
+the same purpose for different capabilities. A request by name, such as a context whose
+`view` is `console` (section 4.5), means the best matching view with that name: the
+client takes the matching view with the most tokens (above), and then the first in
+document order. A request by `id` names exactly one view. The server does not need to
+know which capabilities the client has.
+
 **Floor (normative).** A package that offers a `cell` or `graphical` view MUST also
 offer a view that needs no class and no colour token, `requires=""`. The client uses
 that view when no richer view matches. A package with only a `text` view needs no
@@ -1019,9 +1026,9 @@ exceeded:
   </entries>
   <subscribe pkg="Char.Vitals"/>
   <views>
-    <view id="console-gui" kind="layout" file="layouts/console-gui.layout.xml"
+    <view id="console-gui" name="console" kind="layout" file="layouts/console-gui.layout.xml"
           audience="all" requires="graphical layout widgets"/>
-    <view id="console-tui" kind="layout" file="layouts/console-tui.layout.xml"
+    <view id="console-tui" name="console" kind="layout" file="layouts/console-tui.layout.xml"
           audience="all" requires="cell widgets"/>
     <view id="console-panels-alt" kind="widgets" file="layouts/console-panels-alt.xml"
           audience="client" for="ExampleClient"/>
@@ -1039,7 +1046,7 @@ exceeded:
 | `requires` | The GNext edition and API version needed, and the features that MUST be present for the whole package. Libraries are declared by each entry point (section 7.4), not here. |
 | `entries` | The script entry points, in order of preference, each with `lang`, `file`, `requires` and `priority` (section 7.4). |
 | `subscribe` | Data packages the package needs while it runs. |
-| `views` | The views the package offers: each with an `id`, a `kind` (`layout`, `widgets` or `panels`), a `file`, an `audience` (`all` or `client`), `requires` (feature sets and classes), and `for` when the audience is a client (section 6.12). |
+| `views` | The views the package offers: each with an `id`, an optional logical `name` shared by views that serve the same purpose, a `kind` (`layout`, `widgets` or `panels`), a `file`, an `audience` (`all` or `client`), `requires` (feature sets and classes), and `for` when the audience is a client (section 6.12). |
 | `panels` | The panel list (section 6.8). |
 | `permission` | A capability the package asks for. See section 8.3. |
 
