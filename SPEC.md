@@ -1168,14 +1168,21 @@ for one cairn version and is then removed.
 
 A handle's `onDone` and the layout's `on-finish` report the same event.
 
-**Hooks.** A layout names the functions a package's code provides:
+**Triggers and hooks.** One mechanism serves both. The renderer raises two events, a
+**change** when a bound value changes and a **finish** when a transition completes or
+stops. Each is used in two ways:
 
-- `on-change="fn"` on a bound node is called as `fn(node, {from, to})` when its value
-  changes.
-- `on-finish="fn"` on a transition is called when it completes or stops.
+- **A trigger** starts an animation with no code. `on="change"` on a transition runs it
+  when the value changes. `on="show"` runs it when the node appears, and so on.
+- **A hook** calls a function of the package. `on-change="fn"` on a bound node calls
+  `fn(node, {from, to})`. `on-finish="fn"` on a transition calls `fn(transition)`. The
+  function may start further animations through `cairn.anim`, which is the only way code
+  starts or stops one.
 
-Functions are named by the layout and resolved by the package's entry point (section 7.4).
-They run in the package's sandbox like any other code-behind.
+The `onDone` of a `cairn.anim` handle is the same finish event as `on-finish`. A package
+that uses a hook and a trigger on the same change gets both: the animation runs, then the
+function is called. Functions are named by the layout and resolved by the package's entry
+point (section 7.4). They run in the package's sandbox like any other code-behind.
 
 **How cairn introduces them.**
 
