@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The same screen as console-gui.layout.xml, for a terminal client. Colour and width
+     decide the details (section 6.12 and 6.14). The text is always drawn (section 6.13). -->
+<layout format="1" id="console-tui" version="1.0.0">
+  <screen id="console" title="Helm">
+    <vbox gap="1c">
+      <bar id="hull" value="{@Char.Vitals:hp}" max="{@Char.Vitals:maxhp}" label="HP">
+        <when class="cell" color="ansi256" label="HP"/>
+        <when class="cell" below="80c" label="H"/>
+        <variant class="cell" color="mono" style="blocks"/>
+      </bar>
+      <hbox gap="1c">
+        <button id="alert" label="Alert" cmd="alert.set" args='{"level":"red"}'/>
+        <button id="hail" label="Hail" cmd="comm.hail"/>
+      </hbox>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>

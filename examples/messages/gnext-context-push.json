@@ -7,7 +7,7 @@
       "type": "console",
       "id": "helm",
       "label": "Helm",
-      "view": "console-immersive"
+      "view": "console-gui"
     }
   }
 }

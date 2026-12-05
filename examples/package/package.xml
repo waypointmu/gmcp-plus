@@ -18,10 +18,10 @@
     </entry>
   </entries>
   <views>
-    <view id="console-immersive" kind="layout" file="layouts/console.layout.xml"
-          audience="all" requires="graphical layout widgets frames"/>
-    <view id="console-panels" kind="widgets" file="layouts/console-panels.xml"
-          audience="all" requires="cell ansi16 widgets"/>
+    <view id="console-gui" kind="layout" file="layouts/console-gui.layout.xml"
+          audience="all" requires="graphical layout widgets"/>
+    <view id="console-tui" kind="layout" file="layouts/console-tui.layout.xml"
+          audience="all" requires="cell widgets"/>
     <view id="console-panels-alt" kind="widgets" file="layouts/console-panels-alt.xml"
           audience="client" for="ExampleClient"/>
     <view id="console-floor" kind="widgets" file="layouts/console-floor.xml"

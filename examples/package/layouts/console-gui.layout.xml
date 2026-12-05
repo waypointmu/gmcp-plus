@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<layout format="1" id="console-immersive" version="1.0.0">
+<!-- The same screen as console-tui.layout.xml, for a graphical client. -->
+<layout format="1" id="console-gui" version="1.0.0">
   <tokens>
     <token name="color.accent" value="#ff9900"/>
   </tokens>

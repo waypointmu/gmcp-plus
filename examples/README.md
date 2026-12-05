@@ -5,6 +5,9 @@ describes. They are examples, not a conformance suite (open question O7).
 
 - `package/` is a complete package: `package.xml`, layouts, scripts and art. It is a
   `.gnpk` archive once its folder is packed (section 7.1).
+- `package/layouts/console-gui.layout.xml` and `console-tui.layout.xml` are the same
+  screen for a graphical client and a terminal client. The terminal layout adds colour and
+  width variants (sections 6.12 and 6.14).
 - `messages/` holds one JSON file per wire message, with the field values from the
   specification.
 
