@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- A widget set (kind="widgets"): the catalogue widgets the player has chosen. -->
-<layout format="1" id="sensors-widgets" version="1.0.0">
-  <screen id="sensors" title="Sensors">
-    <use ref="*"/>
-  </screen>
-</layout>

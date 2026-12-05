@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- A widget set (kind="widgets"): every catalogue widget the player has chosen. It has no
-     geometry; the client places the widgets with its own layout system. -->
-<layout format="1" id="helm-widgets" version="1.0.0">
-  <screen id="helm" title="Helm">
-    <use ref="*"/>
-  </screen>
-</layout>
