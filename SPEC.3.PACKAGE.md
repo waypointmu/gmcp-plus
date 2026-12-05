@@ -418,6 +418,19 @@ client is not required to use it.
   client's internal interface for libraries. A port declares the ABI version it was
   built against, and the client resolves it as in section 3.3.10. A client's ABI is its
   own.
+- **Stubs.** Every name in cairn's interface MUST exist in every implementation, with the
+  same arguments, so a package never fails on a missing name. A port that does not
+  implement a name provides a stub for it. A stub is one of two kinds:
+  1. **Raising stubs.** A call that returns a value, or that changes state a package
+     reads back, raises `UNSUPPORTED`. The error carries `code` (`"UNSUPPORTED"`), `name`
+     (the cairn name) and `feature` (the feature set, section 3.2.11). A package may catch
+     it. An uncaught one stops that callback only, and is logged under section 3.3.12.
+  2. **Degrading stubs.** A call for a visual effect, such as an animation or a sound cue,
+     does nothing and returns a no-op handle. The node shows its end state at once
+     (section 3.2.17), and the client reports the stub under section 3.3.11 with reason
+     `not_implemented`.
+  Which kind a name is, is fixed by cairn's version, and is listed with it. A port with any
+  raising stub in a feature set does not claim that feature set (section 3.2.11).
 - **Requirement on a client.** A client is not required to provide cairn. A client
   that claims a feature set (section 3.2.11) MUST implement that feature set's
   interface as this section specifies, whatever library it uses. A client that does
