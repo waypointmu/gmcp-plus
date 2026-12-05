@@ -250,6 +250,22 @@ so in a `GNext.Event` (section 4.4).
 Error codes for rejected requests: `not_subscribable`, `too_many_subs`,
 `no_such_package`.
 
+**Where subscriptions live.** A subscription belongs to a **session**, not to a player.
+A session is the server's record of one connection and everything the client asked for
+on it. The rules (normative):
+
+1. Two connections of one player have two sessions, and two separate subscription sets.
+2. A session can outlive a dropped link if the server keeps it. A client that reconnects
+   may resume it, and then its subscriptions carry on.
+3. A session ends when the server restarts, or when the server drops it. The subscriptions
+   of an ended session are gone.
+4. A new session starts with an empty set. `GNext.Core.Welcome` then sends the snapshot the
+   client needs, including its current place (section 4.5) and the packages it should
+   subscribe to.
+
+The client never assumes that a subscription survived: after any connect it reads the
+`GNext.Subscribed` reply, not its own memory.
+
 `rate_ms` is the minimum interval between updates, from 100 to 60 000. A server
 MAY apply a higher floor and MUST report the interval it granted in
 `GNext.Subscribed`. `args` are package-defined. Unknown args are ignored.
@@ -1798,6 +1814,7 @@ A conformance test set will accompany the specification (open question O7).
 - **2026-12-05.** Device switches and view targeting are capability-first. A client-specific switch or view is permitted only where capabilities cannot tell clients apart, and must have a capability-based fallback.
 - **2026-12-05.** Data integrity (the counter `q`, section 4.2.1) is an optional feature, `GNext.Integrity`. Plain data messages (section 4.2) are the default.
 - **2026-12-05.** cairn is the standard library. Partial implementations declare feature sets (section 6.11).
+- **2026-12-05.** Subscriptions belong to a session, not to a player. A new session starts empty, and the welcome restores the client's state (section 4.1).
 - **2026-12-05.** Packages are cached by origin and hash, verified on every load, and never refetched at an address they already have (section 7.13).
 - **2026-12-05.** Script entries use only the standard language and the core API (section 7.12). cairn is optional and never required by an entry.
 - **2026-12-05.** Animation is declared in the layout (`<transition>`, `<state>`, `<animate>`) and carried out by the cairn `animation` feature set through `cairn.anim`. Packages ship no tween code. Section 6.17.
