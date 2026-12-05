@@ -411,7 +411,7 @@ A `context` has:
 | `view` | Optional. The id of a view the package offers for this context (section 7.3). |
 
 ```json
-{"rev": 3, "op": "push", "context": {"type": "console", "id": "helm", "label": "Helm", "view": "console-immersive"}}
+{"rev": 3, "op": "push", "context": {"type": "console", "id": "helm", "label": "Helm", "view": "console-gui"}}
 {"rev": 4, "op": "pop"}
 ```
 
@@ -1019,10 +1019,10 @@ exceeded:
   </entries>
   <subscribe pkg="Char.Vitals"/>
   <views>
-    <view id="console-immersive" kind="layout" file="layouts/console.layout.xml"
-          audience="all" requires="layout widgets frames"/>
-    <view id="console-panels" kind="widgets" file="layouts/console-panels.xml"
-          audience="all" requires="widgets"/>
+    <view id="console-gui" kind="layout" file="layouts/console-gui.layout.xml"
+          audience="all" requires="graphical layout widgets"/>
+    <view id="console-tui" kind="layout" file="layouts/console-tui.layout.xml"
+          audience="all" requires="cell widgets"/>
     <view id="console-panels-alt" kind="widgets" file="layouts/console-panels-alt.xml"
           audience="client" for="ExampleClient"/>
   </views>
