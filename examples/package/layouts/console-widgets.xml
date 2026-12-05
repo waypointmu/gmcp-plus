@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A widget-set alternative (kind="widgets"): every catalogue widget the player has chosen. -->
+<layout format="1" id="console-widgets" version="1.0.0">
+  <screen id="console" title="Helm">
+    <use ref="*"/>
+  </screen>
+</layout>

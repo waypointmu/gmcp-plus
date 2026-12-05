@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A widget catalogue (section 6.15). The player chooses which widgets to show. -->
+<widgets format="1">
+  <widget id="hull" name="Hull" group="power" default="true">
+    <bar id="hull" value="{@Char.Vitals:hp}" max="{@Char.Vitals:maxhp}" label="Hull"/>
+  </widget>
+  <widget id="power" name="Power pools" group="power" default="true">
+    <list id="power" rows="{@Space.Power:pools}"/>
+  </widget>
+  <widget id="contacts" name="Contact list" group="sensors" default="true">
+    <table id="contacts" rows="{@Space.Contacts:contacts}" selectable="true"/>
+  </widget>
+  <widget id="hail" name="Hail" group="comms" default="false">
+    <button id="hail" label="Hail" cmd="comm.hail"/>
+  </widget>
+</widgets>

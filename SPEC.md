@@ -862,6 +862,69 @@ A player who wants widgets rather than an immersive layout sets `layout_mode` to
 (section 6.14). Widget sets are predefined in the package. The server does not
 generate them.
 
+### 6.13 The text comes first (client requirements)
+
+GMCP+ games are text games. The graphics aid the text and never replace it. The rules
+below are requirements on the **client**. A package can suggest a layout (rule 2),
+but it cannot change the rules that protect the text. Every client that draws a
+layout MUST meet them, whatever library it uses.
+
+1. **The textport is always drawn.** Every screen contains one textport (section
+   6.2). The client draws it on every screen, and in every class.
+
+2. **Placement hints.** A `<textport>` may carry `side="left|right|stacked"` as a
+   hint for placement. The player's setting (rule 3) overrides the hint.
+
+3. **Player settings.** The client provides these settings, and the player's choice
+   wins over any package:
+   - `textport_default`: `compact`, `balanced` or `large`. The default is `balanced`:
+     about 35% of the height in a stacked layout, or 50% of the width in a side layout,
+     and at least 8 rows in a terminal. The values for `compact` and `large` are in
+     the conformance set (open question O7).
+   - `textport_layout`: `auto`, `left`, `right` or `stacked`. The default is `auto`:
+     a side layout with the text on the left when the window is at least 120 cells
+     wide, and a stacked layout below that.
+   - `textport_max_cols`: in a side layout, the text is at most this many columns
+     wide. The default is 80, and the allowed range is 60 to 120.
+
+4. **Expand control.** The client provides a control that expands the textport to at
+   least 80% of the height (stacked) or the width (side). When the textport expands,
+   the other panels collapse into a one-line summary strip, built from their panel
+   titles (section 6.8). They are restored when the control is toggled back. Toggling
+   back returns the textport to the player's resting size.
+   - The control is visible in the client's frame, labelled so that it contains the
+     word `LOG`.
+   - The control has a keyboard key, `F3` by default, which the player can rebind.
+     In a terminal the control is also reachable in focus mode.
+
+5. **Transitions.** The textport animates between states, and does not jump.
+   - On a graphical client, the animation runs for 250 to 400 ms, with easing.
+   - In a terminal, it runs in four whole-cell steps over 150 to 250 ms, or is
+     instant when the terminal is slow.
+   - Reduced motion makes every transition instant.
+   - While a transition runs, the textport keeps accepting output, and the input line
+     keeps accepting typing.
+
+6. **Screen-off.** One key, `F4` by default and rebindable, hides the whole layout
+   screen, so the text fills the window. Pressing it again restores the screen in its
+   previous state. The client keeps applying data while the screen is off.
+
+7. **Never covered.** No node, panel, variant, theme element or package may cover,
+   clip, or take focus from the textport or the input line. A package may draw
+   decoration outside the rectangle the client computes for the textport, and nothing
+   more.
+
+8. **Remembered.** The expanded or resting state and the screen-off state are kept
+   for the session, across screen changes and layout changes.
+
+9. **Packages cannot remove these controls.** A package MUST NOT hide, disable or
+   replace the expand control, the screen-off control or the input line. A hint that
+   conflicts with the player's settings is ignored.
+
+Conformance to this section is tested by the geometry set in the conformance suite
+(open question O7), at 80 by 24, 120 by 40, 1100 by 720 and 1600 by 900.
+
+
 ### 6.14 Serving layouts by capability
 
 A layout targets a capability profile. The profile is built from four tiers:
@@ -932,67 +995,46 @@ The rest are covered by the floor and the fallbacks (section 6.5).
 receives the text in its encoding (section 3.2), and a package uses only the
 characters the floor view names.
 
-### 6.13 The text comes first (client requirements)
+### 6.15 Widget catalogue and per-widget choice
 
-GMCP+ games are text games. The graphics aid the text and never replace it. The rules
-below are requirements on the **client**. A package can suggest a layout (rule 2),
-but it cannot change the rules that protect the text. Every client that draws a
-layout MUST meet them, whatever library it uses.
+A package MAY offer a **widget catalogue**: a list of individual widgets the player can
+choose from, such as a contact list, a power display or a hull gauge. The catalogue is
+declared in `package.xml` by `<widgets file="..."/>` (section 7.3).
 
-1. **The textport is always drawn.** Every screen contains one textport (section
-   6.2). The client draws it on every screen, and in every class.
+```xml
+<widgets format="1">
+  <widget id="hull" name="Hull" group="power" default="true">
+    <bar id="hull" value="{@Char.Vitals:hp}" max="{@Char.Vitals:maxhp}" label="Hull"/>
+  </widget>
+  <widget id="contacts" name="Contact list" group="sensors" default="true">
+    <table id="contacts" rows="{@Space.Contacts:contacts}" selectable="true"/>
+  </widget>
+</widgets>
+```
 
-2. **Placement hints.** A `<textport>` may carry `side="left|right|stacked"` as a
-   hint for placement. The player's setting (rule 3) overrides the hint.
+| Attribute | Meaning |
+|---|---|
+| `id` | The identifier. Unique in the package. |
+| `name` | The label the player sees in the choice list. |
+| `group` | Optional. A heading the choice list groups the widget under. |
+| `default` | `true` or `false`: whether the widget is chosen before the player has chosen. |
 
-3. **Player settings.** The client provides these settings, and the player's choice
-   wins over any package:
-   - `textport_default`: `compact`, `balanced` or `large`. The default is `balanced`:
-     about 35% of the height in a stacked layout, or 50% of the width in a side layout,
-     and at least 8 rows in a terminal. The values for `compact` and `large` are in
-     the conformance set (open question O7).
-   - `textport_layout`: `auto`, `left`, `right` or `stacked`. The default is `auto`:
-     a side layout with the text on the left when the window is at least 120 cells
-     wide, and a stacked layout below that.
-   - `textport_max_cols`: in a side layout, the text is at most this many columns
-     wide. The default is 80, and the allowed range is 60 to 120.
+A widget-set alternative (section 6.12) takes the catalogue with `<use ref="*"/>`, or
+lists single widgets with `<use ref="id"/>`.
 
-4. **Expand control.** The client provides a control that expands the textport to at
-   least 80% of the height (stacked) or the width (side). When the textport expands,
-   the other panels collapse into a one-line summary strip, built from their panel
-   titles (section 6.8). They are restored when the control is toggled back. Toggling
-   back returns the textport to the player's resting size.
-   - The control is visible in the client's frame, labelled so that it contains the
-     word `LOG`.
-   - The control has a keyboard key, `F3` by default, which the player can rebind.
-     In a terminal the control is also reachable in focus mode.
+**Rules (normative).**
 
-5. **Transitions.** The textport animates between states, and does not jump.
-   - On a graphical client, the animation runs for 250 to 400 ms, with easing.
-   - In a terminal, it runs in four whole-cell steps over 150 to 250 ms, or is
-     instant when the terminal is slow.
-   - Reduced motion makes every transition instant.
-   - While a transition runs, the textport keeps accepting output, and the input line
-     keeps accepting typing.
-
-6. **Screen-off.** One key, `F4` by default and rebindable, hides the whole layout
-   screen, so the text fills the window. Pressing it again restores the screen in its
-   previous state. The client keeps applying data while the screen is off.
-
-7. **Never covered.** No node, panel, variant, theme element or package may cover,
-   clip, or take focus from the textport or the input line. A package may draw
-   decoration outside the rectangle the client computes for the textport, and nothing
-   more.
-
-8. **Remembered.** The expanded or resting state and the screen-off state are kept
-   for the session, across screen changes and layout changes.
-
-9. **Packages cannot remove these controls.** A package MUST NOT hide, disable or
-   replace the expand control, the screen-off control or the input line. A hint that
-   conflicts with the player's settings is ignored.
-
-Conformance to this section is tested by the geometry set in the conformance suite
-(open question O7), at 80 by 24, 120 by 40, 1100 by 720 and 1600 by 900.
+1. **The player chooses.** The client MUST provide a choice list for each package with a
+   catalogue. It shows each widget's `name`, grouped by `group`, with the `default` as the
+   starting state. The player can change the choice at any time.
+2. **Only the chosen widgets are drawn.** A client MUST NOT draw a catalogue widget the
+   player has not chosen. A package cannot force a widget on.
+3. **Placement.** The client places the chosen widgets with its own layout system, as for
+   any widget set (section 6.12).
+4. **Missing data.** A chosen widget whose data is not available shows its label and
+   nothing else. It is not an error.
+5. **Stored per player.** The choices are kept per package and per player, across
+   sessions.
 
 ---
 
@@ -1073,6 +1115,7 @@ exceeded:
 | `requires` | The GNext edition and API version needed, and the features that MUST be present for the whole package. Libraries are declared by each entry point (section 7.4), not here. |
 | `entries` | The script entry points, in order of preference, each with `lang`, `file`, `requires` and `priority` (section 7.4). |
 | `subscribe` | Data packages the package needs while it runs. |
+| `widgets` | Optional. The widget catalogue, in a file of its own (section 6.15). |
 | `views` | The views the package offers. Each `<view name>` holds `<layout>` alternatives. A `<layout>` has a `file` (or inline content), an `audience` (`all` or `client`), `requires` (tokens, section 6.14), and `for` when the audience is one client (section 6.12). A `kind` of `widgets` marks a predefined widget set. |
 | `panels` | The panel list (section 6.8). |
 | `permission` | A capability the package asks for. See section 8.3. |
