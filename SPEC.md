@@ -254,39 +254,85 @@ A server MUST answer a subscription with a full snapshot (section 4.2), then sen
 updates. A server MUST NOT send data for a package the client has not subscribed
 to.
 
-### 4.2 The data envelope
+### 4.2 Data messages and their counter
 
-Every data message of a subscribed package is an object:
+Every data message of a subscribed package carries one counter, `q`, and exactly
+one payload key that says what kind of message it is.
 
-```json
-{"seq": 12, "epoch": 1, "full": false, "d": {"hp": 40}, "t": 1794674002000}
-```
-
-| Field | Meaning |
+| Key | Meaning |
 |---|---|
-| `seq` | Per package, per connection. Starts at 1 with the first snapshot and increases by 1 for every message of the package. |
-| `epoch` | The epoch the message belongs to. A client drops a message whose epoch is not current. The server starts a new epoch when the underlying world changes (for example, a character is replaced). Each epoch restarts every package at `seq` 1. |
-| `full` | `true`: `d` is the whole document. `false`: `d` is a JSON Merge Patch (RFC 7386). |
-| `d` | The document or the patch. |
+| `q` | The counter. Packs the epoch and the sequence number (below). Required. |
+| `f` | A **snapshot**: the whole document. Replaces the client's document. |
+| `p` | A **patch**: a JSON Merge Patch (RFC 7386). Applied to the client's document. |
 | `t` | Optional server time, in milliseconds since the Unix epoch. |
 
-Merge-patch rules: objects merge recursively; a `null` value deletes the key;
-arrays and scalars replace. Package documents SHOULD use keyed maps, not arrays,
-where entries have identity, so that a patch can address one entry.
+Exactly one of `f` and `p` is present. A message with both, or neither, MUST be
+dropped.
 
-**Client sequence rules.** For each package the client keeps `last`, the last
-applied `seq`.
+```json
+{"q":4294967297,"f":{"hp":40,"maxhp":60}}
+{"q":4294967298,"p":{"hp":38}}
+```
+
+Merge-patch rules (RFC 7386): objects merge recursively, a `null` value deletes the
+key, and arrays and scalars replace. Package documents SHOULD use keyed maps, not
+arrays, where entries have identity, so that a patch can address one entry.
+
+**The counter.** `q` packs two numbers:
+
+```
+q = epoch × 2^32 + seq
+```
+
+- `epoch` is the epoch the message belongs to. It starts at 0 for a connection and
+  increases when the underlying world changes (for example, a character is replaced).
+  The epoch MUST be less than 2^21, so that `q` stays below 2^53 and a JavaScript
+  client reads it exactly.
+- `seq` is the sequence number within the epoch, from 1 to 2^32 - 1. Each epoch
+  starts at `seq` 1 for each package.
+
+Because the epoch is in the high bits, `q` increases strictly across epochs. The
+first message of a new epoch is always a snapshot, so no separate epoch message is
+needed.
+
+**Packing (server).** For each subscribed package the server keeps the current
+epoch `E` and the last sequence number `S`:
+
+1. To send a snapshot: `S = S + 1`, then send `{"q": E×2^32 + S, "f": document}`.
+2. To send a patch: `S = S + 1`, then send `{"q": E×2^32 + S, "p": patch}`.
+3. To start a new epoch: `E = E + 1` and `S = 0`, then send a snapshot. The
+   server MUST NOT send a patch in a new epoch before that snapshot.
+
+**Unpacking (client).** For each message:
+
+1. Read `q`. It MUST be an integer from 0 to 2^53 - 1, or the message is dropped.
+2. Compute `epoch = floor(q / 2^32)` and `seq = q mod 2^32`.
+3. Apply the rules below, with `last` the largest `q` the client has applied for the
+   package.
+
+**Client rules.**
 
 | Message | Condition | Action |
 |---|---|---|
-| `full: true` | any | Replace the document. Set `last = seq`. |
-| `full: false` | no snapshot yet, or `seq > last + 1` | Drop it, ask for a resync. |
-| `full: false` | `seq == last + 1` | Apply the patch. Set `last = seq`. |
-| `full: false` | `seq <= last` | Ignore it. |
+| `f` | `q > last` | Replace the document. Set `last = q`. Clear any desync. |
+| `f` | `q <= last` | Drop it. It is old. |
+| `p` | no document yet, or desync set | Drop it, and request a resync. |
+| `p` | `q == last + 1` | Apply the patch. Set `last = q`. |
+| `p` | `q <= last` | Drop it. It is a duplicate or old. |
+| `p` | `q > last + 1` | A gap. Set desync, and request a resync. |
 
-**Resync.** `GNext.Resync {pkg, have}` (client to server) asks for a full snapshot.
-A client SHOULD send at most one resync per package per second. A server MUST
-answer a resync for a subscribed package with a full snapshot.
+A new epoch is a snapshot with a higher `q`, so the first rule handles it. A patch
+that arrives ahead of its epoch's snapshot is a gap, and the third-last rule
+requests a resync.
+
+**Resync.** `GNext.Resync {"pkg": "Char.Vitals", "have": q}` (client to server) asks
+for a full snapshot. A client SHOULD send at most one resync per package per second.
+A server MUST answer a resync for a subscribed package with a snapshot, whose `q` is
+the next counter value for that package.
+
+**Relays and plain connections.** This section describes the counter form. A direct
+connection can use a plain form that omits `q` and relies on TCP for order. That form
+is open question O9.
 
 ### 4.3 Events
 
@@ -1036,6 +1082,7 @@ A conformance test set will accompany the specification (open question O7).
 - **O5. Core widget list.** Whether the 11 core widgets in section 6.4 are the right set for version 1.
 - **O6. Expression language.** Closed. Version 1 has no expression language. Data paths in `bind` and `show_if` only; computation belongs in the package's script.
 - **O7. Conformance suite.** Who maintains it, and where it lives.
+- **O9. Plain form of data messages.** Whether a direct connection may omit `q` (section 4.2), and how the server and client agree to it. Open.
 - **O8. Overlapping mudstandards packages.** `Char.Login` and `Client.Typing` are embedded (section 14). `Discord` and `Overland` are not embedded, because packages can declare what they need. `Mudstd.Frame` is adopted (section 6.9). `Webview.Open` is refused (section 8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
 
 ---
