@@ -1248,13 +1248,12 @@ drawing and advanced helpers, and it is declared per entry (section 3.3.10).
 - **JavaScript.** ECMAScript 2020 as the sandbox provides it. Modules are the package's
   own files, imported by relative path. There is no `eval`, no `Function` constructor,
   no dynamic `import()`, no network, and no file access. Timers are `gnext.timer` only.
-- **Lua.** Lua 5.4 with the `base` (minus `load`, `loadfile`, `dofile`), `string`,
-  `table`, `math`, `utf8` and `coroutine` libraries. There is no `os`, `io`, `debug`
-  or `package`. `require` loads the package's own files by relative path.
-
-**The entry.** An entry is one module of the package (section 3.3.4). The client loads it
-once per activation and runs its top level. The entry MAY export:
-
+- **Lua.** Lua 5.1, the version the WaypointMU host runs (gopher-lua). The libraries are
+  `base` (minus `load`, `loadstring`, `loadfile`, `dofile`), `string`, `table`, `math` and
+  `coroutine`. There is no `os`, `io`, `debug` or `package`. `require` loads the package's own
+  files by relative path. Code must not use Lua 5.2 or later features, such as `goto`, the
+  `utf8` library or integer division. A host that upgrades its Lua version changes this rule
+  by amending the specification, not silently.
 - `start(gnext)`, called once after load, with the core API below. Optional.
 - Any function a layout names (`on-change`, `on-finish`, `{fn:name}`, `when`). A layout
   naming a function the entry does not export is reported under section 3.3.11, reason
