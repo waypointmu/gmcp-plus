@@ -1634,3 +1634,111 @@ GMCP+ changes these:
 - **mudstandards.org**, the GMCP package index and the Core page. Used for the
   `Core` rules and the key-case question (O1).
 - **Mudlet's packages**: `Client.GUI` is a candidate alias (section 9.2). `Client.Media` is kept as Mudlet's file-playback model.
+
+## Appendix D. Registry of reason and error codes
+
+| Code | Where | Meaning |
+|---|---|---|
+| `unknown_cmd` | `GNext.Cmd.Reply` | No such verb. |
+| `bad_args` | `GNext.Cmd.Reply` | Arguments do not match the catalogue. |
+| `not_available` | `GNext.Cmd.Reply` | The verb is not available in the current context. |
+| `stale_epoch` | `GNext.Cmd.Reply` | The epoch does not match. |
+| `rate_limited` | `GNext.Cmd.Reply` | Too many commands. |
+| `denied` | `GNext.Cmd.Reply`, `GNext.Support.Report` | Refused by the game or the player. |
+| `not_subscribable` | `GNext.Subscribed` | The package cannot be subscribed to. |
+| `too_many_subs` | `GNext.Subscribed` | The `max_subs` limit is reached. |
+| `no_such_package` | `GNext.Subscribed` | The package does not exist. |
+| `unsupported_widget` | `GNext.Support.Report` | A widget the client does not draw. |
+| `unsupported_frame_type` | `GNext.Support.Report` | A frame type the client does not draw. |
+| `unsupported_content` | `GNext.Support.Report` | A frame content kind the client does not draw. |
+| `missing_library` | `GNext.Package.State`, `GNext.Support.Report` | A required library cannot be resolved. |
+| `missing_feature` | `GNext.Package.State`, `GNext.Support.Report` | A required feature set is not available. |
+| `abi_mismatch` | `GNext.Support.Report` | A library binds to a host ABI the client does not implement. |
+| `not_implemented` | `GNext.Support.Report` | Something the client does not implement. |
+| `refused`, `running`, `failed` | `GNext.Package.State` | The outcome for a package. |
+
+## Appendix E. Registry of event types
+
+| Event type | Sent by | Meaning |
+|---|---|---|
+| `notice` | any server | A line of text for the player (section 4.4). |
+| `frame.opened`, `frame.closed`, `frame.resized` | client, as `GNext.Frame.*` | Frame events (section 6.9). These are messages, not `GNext.Event` types. |
+
+Packages define their own event types in their own namespace. A client that does not
+recognise an event type shows it as text (section 4.3).
+
+## Appendix F. Registry of telnet capability bits
+
+The client reports these in MTTS, the terminal type answer (section 3.2). The bits add
+up to the value the client sends, as the MTTS standard describes.
+
+| Bit | Name | Use in GMCP+ |
+|---|---|---|
+| 1 | ANSI | Colour tier `ansi16` (with no bit 8). |
+| 2 | VT100 | Not used. |
+| 4 | UTF-8 | Character encoding (section 3.2). |
+| 8 | 256 colours | Colour tier `ansi256`. |
+| 16 | Mouse tracking | Mouse input. |
+| 32 | OSC colour palette | Not used. |
+| 64 | Screen reader | The client is read aloud. |
+| 128 | Proxy | The client is a proxy for several users. |
+| 256 | Truecolor | Colour tier `truecolor`. Truecolor clients also support 256 colours. |
+| 512 | MNES | Environment exchange. |
+| 1024 | MSLP | Clickable links. |
+| 2048 | SSL | Encryption on the connection. |
+
+A client with no ANSI bit has colour tier `mono` (section 6.14).
+
+## Appendix G. Limits
+
+| Limit | Value | Where |
+|---|---|---|
+| Body size, default | 16 384 bytes | Section 2.2 |
+| Body size, announced maximum | 4 096 to 1 048 576 bytes | Section 3.2 |
+| Subscription update interval (`rate_ms`) | 100 to 60 000 ms | Section 4.1 |
+| Epoch (`q`) | below 2^21 | Section 4.2.1 |
+| Sequence within an epoch | 1 to 2^32 - 1 | Section 4.2.1 |
+| Resyncs per package | one per second | Section 4.2 |
+| Package archive | 4 MiB, or lower if the server says | Section 7.2 |
+| Unpacked package total | 16 MiB, ratio at most 20 | Section 7.2 |
+| Zstd window | 8 MiB | Section 7.2 |
+| Files per package | 512 | Section 7.2 |
+| One script module | 2 MiB | Section 7.2 |
+| Running packages per connection | 8 | Section 7.2 |
+| Inline package delivery | 128 KiB | Section 7.9 |
+| Sound voices | at least 16 | Section 14.3 |
+| Sound messages | a client MAY drop more than 20 a second | Section 14.3 |
+| Typing repeat and idle | 10 seconds by default | Section 14.2 |
+| Textport width, side layout | 60 to 120 columns, default 80 | Section 6.13 |
+| Textport expanded | at least 80% of the height or width | Section 6.13 |
+| Textport transition, graphical | 250 to 400 ms | Section 6.13 |
+| Textport transition, terminal | 150 to 250 ms, four steps | Section 6.13 |
+| Controls | `F3` (expand), `F4` (screen-off), rebindable | Section 6.13 |
+
+## Appendix H. Glossary
+
+- **Package.** A signed archive (`.gnpk`, or `.wpk`) with a `package.xml` manifest.
+- **Layout.** A description of what a screen looks like: frames, widgets and bindings
+  (section 6.2). A layout is content.
+- **Context.** A signal that says which screen the player is on, such as a console
+  (section 4.5). A context is not content: it selects a view.
+- **View.** A named layout, widget set or panel list that a package offers, with its
+  requirements (section 6.12).
+- **Class.** How a client draws: `graphical`, `cell` or `text` (section 6.1).
+- **Colour tier.** `mono`, `ansi16`, `ansi256` or `truecolor` (section 6.14).
+- **Feature set.** A named part of cairn that a client declares, such as `layout` or
+  `widgets` (section 6.11).
+- **Entry point.** A script file in a package, in one language, with the libraries it
+  needs (section 7.4).
+- **Library.** A package that provides a standard library, such as cairn (section 7.10).
+- **Host ABI.** A client's own interface for libraries. It is outside this specification
+  (section 1.1).
+- **Fallback.** What a widget or view becomes when a client cannot draw it (sections 6.5
+  and 6.14).
+- **Floor.** The view that needs no class and no colour tier, which every package offers
+  with a richer view (section 6.14).
+- **Textport.** The game's text pane. Always drawn (section 6.13).
+- **Integrity counter, `q`.** The counter that packs epoch and sequence (section 4.2.1).
+- **Audience.** Who may use a view: `all` or one named client (section 6.12).
+- **Console.** A place in the game the player can man. A context of type `console`
+  (section 4.5).
