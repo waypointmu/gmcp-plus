@@ -411,7 +411,7 @@ A `context` has:
 | `view` | Optional. The `name` of a view the package offers. The client chooses among that view's alternatives (section 6.14). |
 
 ```json
-{"rev": 3, "op": "push", "context": {"type": "post", "id": "helm", "label": "Helm", "view": "console"}}
+{"rev": 3, "op": "push", "context": {"type": "station", "id": "helm", "label": "Helm", "view": "console"}}
 {"rev": 4, "op": "pop"}
 ```
 
@@ -1842,8 +1842,8 @@ They are examples, not conformance tests (open question O7).
 - **Package.** A signed archive (`.gnpk`, or `.wpk`) with a `package.xml` manifest.
 - **Layout.** A description of what a screen looks like: frames, widgets and bindings
   (section 6.2). A layout is content.
-- **Context.** A signal that says which screen the player is on, such as a console
-  (section 4.5). A context is not content: it selects a view.
+- **Context.** A signal that says which screen the player is on, such as a station the
+  player holds (section 4.5). A context is not content: it selects a view.
 - **View.** A named layout, widget set or panel list that a package offers, with its
   requirements (section 6.12).
 - **Class.** How a client draws: `graphical`, `cell` or `text` (section 6.1).

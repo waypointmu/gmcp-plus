@@ -1,1 +1,1 @@
-GNext.Context {"rev":3,"op":"push","context":{"type":"console","id":"helm","label":"Helm","view":"console"}}
+GNext.Context {"rev":3,"op":"push","context":{"type":"station","id":"helm","label":"Helm","view":"console"}}
