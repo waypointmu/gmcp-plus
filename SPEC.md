@@ -207,6 +207,7 @@ client -> GNext.Core.Client {...}
 | `limits` | `max_body` (bytes), `max_subs` (active subscriptions), `max_cmd_per_s` (commands per second). |
 | `commands` | Optional. The command catalogue (section 5.2). |
 | `packages` | Optional. Packages the client may offer to install (section 7.9). |
+| `assets` | Optional. `{origin, base}`: where the server's packages are fetched (section 7.9). |
 
 **`GNext.Core.Client`** (client to server) carries the client's presentation
 capabilities:
@@ -1408,6 +1409,10 @@ A server offers packages with `GNext.Package.Offer`:
 
 - `url` is optional. A server MAY instead send the archive inline, in chunks, for
   archives up to 128 KiB.
+- **Base fetch.** When `GNext.Core.Welcome` carries `assets`, a package is fetched from
+  `origin + base + "/blob/" + sha256`. The address is the hash of the exact bytes, so a
+  file never changes at its address. A client MAY derive the address and ignore `url`.
+  A `url` that is given MUST equal that address.
 - A URL MUST be `https`. The client fetches it on the same origin as the game,
   unless the player has allowed another host.
 - A client reports the outcome with `GNext.Package.State {id, version, state,
