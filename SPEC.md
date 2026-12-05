@@ -858,7 +858,7 @@ it beside its full layouts:
 </view>
 ```
 
-A player who wants panels without the full layout sets `layout_mode` to `panels`
+A player who wants widgets rather than an immersive layout sets `layout_mode` to `widgets`
 (section 6.14). Widget sets are predefined in the package. The server does not
 generate them.
 
@@ -898,10 +898,11 @@ views that match it, and uses the most specific one. A view is more specific whe
 it lists more tokens. Views with the same number of tokens are tried in document
 order. A view with `audience="client"` (section 6.12) is tried first.
 
-**Player setting `layout_mode`.** The client provides `layout_mode`, with the values
-`full` (the default) and `panels`. In `panels` mode the client first considers only the
+**Player setting `layout_mode`.** The client provides `layout_mode`, which answers one
+question for the player: do they want an immersive environment or a widget environment?
+The values are `immersive` (the default) and `widgets`. In `widgets` mode the client first considers only the
 alternatives with `kind="widgets"`, and uses the best of them. If the view has none that
-match, the client chooses as in `full` mode. The player's choice wins over the package's
+match, the client chooses as in `immersive` mode. The player's choice wins over the package's
 ordering.
 
 **Views and alternatives.** A view is a named unit: a `<view name="...">` holds one or
