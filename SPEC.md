@@ -551,6 +551,7 @@ The XML rules are:
 | `<art src="art/x.svg">` | An SVG file of the package. Its named groups are anchors (below). |
 | `anchor="group-id"` | Places the node over the named group of the layout's `<art>`. The node takes that group's bounds. |
 | `<svg-part ref="group-id" fill="{fn:name}"/>` | Recolours a named group of the `<art>` from script. |
+| `<animate ref="id" effect="name" when="{fn:name}" period="ms"/>` | Plays a standard effect on a node or an anchored group while the function returns `true`. Section 6.2. |
 | `<when>` and `<variant>` | Device switches (section 6.12). |
 
 A layout may place its nodes on an SVG drawing. The drawing is a file of the package
@@ -558,6 +559,14 @@ A layout may place its nodes on an SVG drawing. The drawing is a file of the pac
 with `anchor="group-id"` takes that group's bounds. A `<svg-part>` recolours a group from
 script, through a function, with the same rules as a bound value. A client that cannot
 draw SVG uses the fallback of the node (section 6.5), or places the node by its own grid.
+
+**Animation.** `<animate>` plays one of the standard effects while its condition holds.
+The standard effects are the kinds a theme may name: `sweep`, `pulse`, `blink`, `scan`,
+`shimmer` and `flicker`. A client implements each kind itself, and an effect the client
+does not implement is not drawn. The condition is a function, as for a bound value. The
+`period` is in milliseconds and is a hint: the client may slow an effect for reduced motion
+(section 6.13). A package cannot add an effect kind. A custom effect is made from script,
+through the client's drawing calls.
 
 A layout reads game state in two ways only:
 
