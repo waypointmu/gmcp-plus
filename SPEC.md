@@ -551,7 +551,7 @@ The XML rules are:
 | `<art src="art/x.svg">` | An SVG file of the package. Its named groups are anchors (below). |
 | `anchor="group-id"` | Places the node over the named group of the layout's `<art>`. The node takes that group's bounds. |
 | `<svg-part ref="group-id" fill="{fn:name}"/>` | Recolours a named group of the `<art>` from script. |
-| `<animate ref="id" effect="name" when="{fn:name}" period="ms"/>` | Plays a standard effect on a node or an anchored group while the function returns `true`. Section 6.2. |
+| `<animate ref="id" effect="name" when="{fn:name}" period="ms"/>` | Plays a standard effect on a node or an anchored group while the function returns `true`. Section 6.17. |
 | `<when>` and `<variant>` | Device switches (section 6.12). |
 
 A layout may place its nodes on an SVG drawing. The drawing is a file of the package
@@ -566,7 +566,8 @@ The standard effects are the kinds a theme may name: `sweep`, `pulse`, `blink`, 
 does not implement is not drawn. The condition is a function, as for a bound value. The
 `period` is in milliseconds and is a hint: the client may slow an effect for reduced motion
 (section 6.13). A package cannot add an effect kind. A custom effect is made from script,
-through the client's drawing calls.
+through the `cairn.anim` calls (section 6.17). Transitions and states are declared in the
+same layout (section 6.17).
 
 A layout reads game state in two ways only:
 
@@ -794,6 +795,7 @@ cairn is divided into named **feature sets**. Each has its own version:
 | `actions` | The `on` actions and keyboard operation | 6.6, 6.7 |
 | `panels` | Panel lists | 6.8 |
 | `frames` | Frames for panels and windows | 6.9 |
+| `animation` | Transitions, states, effects and the `cairn.anim` calls | 6.17 |
 
 Rules (normative):
 
@@ -1077,6 +1079,118 @@ The client offers every presentation that matches (section 4.5, rule 2), and the
 chooses one. Where one view has several immersive alternatives, the one with the most
 specific match is the presentation offered for that class (section 6.14). The text
 presentation is always available: it is the textport with the panel list (section 6.8).
+
+---
+
+### 6.17 Animation
+
+Animation is presentation. It never changes game data, and it never holds back a data
+message. A package declares animations in its layout and in its scripts. The tweening
+and the effects come from cairn's `animation` feature set (section 6.11). A package
+ships no tween code of its own.
+
+**Kinds.**
+
+- **Effects.** The standard effects of section 6.2 (`sweep`, `pulse`, `blink`, `scan`,
+  `shimmer`, `flicker`), declared with `<animate>`.
+- **Transitions.** A change of properties over time, declared with `<transition>`.
+- **States.** Properties that hold while a state is on (`hover`, `down`, `focus`,
+  `selected`), declared with `<state>`.
+
+**Declarations.** All three are child elements of a layout's `<screen>`, or of its
+`<art>`, and take a node id, an anchored group id or an svg-part id as `ref`:
+
+```xml
+<transition ref="marker"   on="show"          ms="350" ease="outBack"  to="y:410"/>
+<transition ref="c_ship"   on="show"          ms="450" ease="outCubic" from="opacity:0,y:14"/>
+<transition ref="textport" on="expand|shrink" ms="330" ease="outCubic"/>
+<state      ref="logbtn"   on="hover"         fill="#fff993"/>
+<state      ref="logbtn"   on="down"          scale="0.96" ms="60"/>
+<animate    ref="alert_edge" effect="pulse"   when="{fn:onAlert}" period="1000"/>
+```
+
+| Attribute | Meaning |
+|---|---|
+| `ref` | The node, anchored group or svg-part to animate. |
+| `on` | The trigger. For a transition: `show`, `hide`, `change` (the node's bound value changed), an action event from section 6.6, or `expand` or `shrink` for the textport. For a state: `hover`, `down`, `focus`, `selected`. Several triggers are separated by `\|`. |
+| `to`, `from` | Property values, as `name:value` pairs separated by commas. `from` defaults to the current value. |
+| `ms` | Duration in milliseconds, 0 to 5000. Default 200. |
+| `ease` | An easing from the vocabulary below. Default `outCubic`. |
+| `delay` | Milliseconds before the transition starts. Default 0. |
+| `loop` | Repeat count, or `-1` for ever. Default 0. |
+| `yoyo` | `true` to run back and forth on each loop. Default `false`. |
+
+**Animatable properties (version 1).** `x`, `y`, `w`, `h`, `opacity`, `scale` (both axes),
+`scaleX`, `scaleY`, `rotation`, `fill`, `stroke`, `glow`. A transition that names any other
+property is refused at load and reported (section 7.11).
+
+**Easings (version 1).** The curves are defined by the cairn version, and every cairn port
+gives the same values. With `t` from 0 to 1:
+
+| Name | Curve |
+|---|---|
+| `linear` | `t` |
+| `inSine` / `outSine` / `inOutSine` | `1 - cos(t·π/2)` / `sin(t·π/2)` / `-(cos(π·t) - 1)/2` |
+| `inCubic` / `outCubic` / `inOutCubic` | `t³` / `1 - (1 - t)³` / `4t³` for `t < ½`, else `1 - (-2t + 2)³/2` |
+| `outBack` | `1 + c₃·(t - 1)³ + c₁·(t - 1)²`, with `c₁ = 1.70158` and `c₃ = c₁ + 1` |
+| `outBounce` | the standard four-segment bounce |
+
+An unknown easing name is refused at load and reported. It is not replaced silently.
+
+**Code: the `cairn.anim` calls.** The same names in JavaScript and Lua (`cairn.anim` in
+both). They are part of the `animation` feature set.
+
+| Call | Does |
+|---|---|
+| `cairn.anim.tween(target, to, opts)` | Animates the properties in `to` from their current values. `opts` takes `ms`, `ease`, `delay`, `loop`, `yoyo` and `onDone`. Returns a handle. |
+| `cairn.anim.effect(target, name, opts)` | Plays a standard effect. `opts` takes `period` and `ms`, the total time, optional. Returns a handle. |
+| `cairn.anim.stop(handle, opts)` | Stops an animation. `opts.finish = true` jumps it to its end state. |
+| `cairn.anim.pause(handle)`, `cairn.anim.resume(handle)` | Pauses or resumes an animation. |
+| `cairn.anim.sequence(h1, h2, ...)`, `cairn.anim.parallel(h1, h2, ...)` | Runs handles one after another, or together. Returns a handle. |
+| `cairn.anim.ease(name, t)` | Evaluates an easing curve for `t` from 0 to 1. |
+
+A handle has `done` (true once it has finished or been stopped) and `onDone(fn)`. The
+element methods are sugar for the calls above: `element.animate(to, opts)` in JavaScript,
+and `el:animate(to, opts)` in Lua. The four-argument form `animate(prop, to, ms, ease)`
+remains for one cairn version and is then removed.
+
+**Hooks.** A layout names the functions a package's code provides:
+
+- `on-change="fn"` on a bound node is called as `fn(node, {from, to})` when its value
+  changes.
+- `on-finish="fn"` on a transition is called when it completes or stops.
+
+Functions are named by the layout and resolved by the package's entry point (section 7.4).
+They run in the package's sandbox like any other code-behind.
+
+**How cairn introduces them.**
+
+- The `animation` feature set is part of cairn. A client that claims it provides the
+  `cairn.anim` calls, the six effects, the properties and the easings above. A package
+  that uses transitions, states or effects declares `animation` in its requirements. It
+  names no library.
+- A package cannot add an effect kind, an easing or an animatable property. Those come
+  from a later cairn version, or from an optional library the package declares for each
+  entry (section 7.10).
+- A client that does not claim `animation` does not draw these declarations. A transition
+  or state shows its end state at once, and an effect is not drawn. The client reports
+  each one under section 7.11. The fallbacks of the node still apply (section 6.5).
+
+**Rules (normative).**
+
+1. **Reduced motion.** Under reduced motion (section 6.13), every transition and state
+   completes at once. Effects keep their `period` times 4 and are not drawn with
+   `flicker`, `blink` or `scan`.
+2. **The text is the client's.** A package may not change the timing of the textport, the
+   LOG control or the screen-off key (section 6.13). A transition on the textport (for
+   `expand` or `shrink`) is advisory: the client's timing wins.
+3. **Data wins.** A data message that arrives during a transition applies to the bound
+   value at once. A running `change` transition continues from the current drawn value
+   towards the new one.
+4. **No hold-up.** An animation does not delay input, output or the next frame's data.
+5. **Bounds.** A package may declare at most 64 transitions and states per layout. A
+   `ms` above 5000 is refused.
+
 
 ---
 
@@ -1545,6 +1659,7 @@ A conformance test set will accompany the specification (open question O7).
 - **2026-12-05.** Device switches and view targeting are capability-first. A client-specific switch or view is permitted only where capabilities cannot tell clients apart, and must have a capability-based fallback.
 - **2026-12-05.** Data integrity (the counter `q`, section 4.2.1) is an optional feature, `GNext.Integrity`. Plain data messages (section 4.2) are the default.
 - **2026-12-05.** cairn is the standard library. Partial implementations declare feature sets (section 6.11).
+- **2026-12-05.** Animation is declared in the layout (`<transition>`, `<state>`, `<animate>`) and carried out by the cairn `animation` feature set through `cairn.anim`. Packages ship no tween code. Section 6.17.
 
 ## 14. Embedded packages
 

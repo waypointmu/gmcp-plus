@@ -7,6 +7,11 @@
   <animate ref="alert_edge" effect="pulse" when="{fn:onAlert}" period="1000"/>
   <animate ref="alert-pill" effect="pulse" when="{fn:onAlert}" period="1000"/>
   <animate ref="vs" effect="flicker" when="{fn:hitNow}" period="400"/>
+  <transition ref="c_ship" on="show" ms="450" ease="outCubic" from="opacity:0,y:14"/>
+  <transition ref="marker" on="show" ms="350" ease="outBack" to="y:410"/>
+  <transition ref="textport" on="expand|shrink" ms="330" ease="outCubic"/>
+  <state ref="logbtn" on="hover" fill="#fff993"/>
+  <state ref="logbtn" on="down" scale="0.96" ms="60"/>
   <screen id="bridge" title="Bridge">
     <label anchor="h1" text="{fn:shipName}"/>
     <label anchor="h2" text="{fn:shipRegistry}"/>
