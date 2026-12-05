@@ -12,6 +12,18 @@ Status: outline only. Each section is a placeholder to be written and reviewed.
 - Rules a client must follow for packages it does not know (ignore them).
 - Lineage and credit: see [references/README.md](references/README.md) (GMCP and its lineage).
 
+### 2.0 Naming and case
+- Package and message names are dotted, and each segment starts with an
+  uppercase letter, as in `Core.Hello` and `Core.Supports.Set`. The mudstandards
+  examples follow this style: [Core](https://mudstandards.org/gmcp/core).
+- Whether this is called CamelCase or TitleCase is a wording choice. The rule
+  is that each segment starts uppercase.
+- Name matching is case-insensitive. The Achaea spec says so for module and
+  message names (see [references/sources.md](references/sources.md)).
+- JSON keys are case-sensitive. **Open:** mudstandards mixes forms (the Core
+  example uses `"Client"` and `"Version"`, its schema uses `"client"` and
+  `"version"`). The spec must choose one and state it.
+
 ### 2.1 How this spec reads GMCP 1.0
 - States which GMCP behaviour we rely on and cite the reference text for each.
 - Where GMCP leaves a detail open (for example, an empty payload or a
