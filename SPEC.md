@@ -836,12 +836,23 @@ matches:
 Inside a layout, `<when>` and `<variant>` are evaluated the same way: the first that
 matches is used, and content with no switch applies to every client.
 
-**Predefined widget sets.** A view of kind `widgets` is a fixed set of core widgets,
-with bindings and no layout. It lets a client show a few panels, such as a radar,
-when a player mans a console, without drawing the full layout. A package MAY offer a
-widget-set view for a console and a layout view for clients that want the full
-display. Widget sets are predefined in the package. The server does not generate
-them.
+**Predefined widget sets.** A `<layout>` alternative with `kind="widgets"` is a fixed
+set of core widgets, with bindings, for a client that wants panels and not the full
+layout. It is a complete alternative of its view, written in the same XML as any
+layout (section 6.2), and it is matched like any other alternative (section 6.14). A
+package offers it beside its full layouts:
+
+```xml
+<view name="console">
+  <layout file="layouts/console-gui.layout.xml" requires="graphical layout widgets"/>
+  <layout file="layouts/console-panels.xml" kind="widgets" requires="widgets"/>
+  <layout file="layouts/console-floor.xml" requires=""/>
+</view>
+```
+
+A player who wants panels without the full layout sets `layout_mode` to `panels`
+(section 6.14). Widget sets are predefined in the package. The server does not
+generate them.
 
 ### 6.14 Serving layouts by capability
 
@@ -878,6 +889,12 @@ colours that declares the `widgets` feature set.
 views that match it, and uses the most specific one. A view is more specific when
 it lists more tokens. Views with the same number of tokens are tried in document
 order. A view with `audience="client"` (section 6.12) is tried first.
+
+**Player setting `layout_mode`.** The client provides `layout_mode`, with the values
+`full` (the default) and `panels`. In `panels` mode the client first considers only the
+alternatives with `kind="widgets"`, and uses the best of them. If the view has none that
+match, the client chooses as in `full` mode. The player's choice wins over the package's
+ordering.
 
 **Views and alternatives.** A view is a named unit: a `<view name="...">` holds one or
 more `<layout>` alternatives, each with its own `requires` (section 7.3). A request names

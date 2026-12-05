@@ -21,6 +21,7 @@
     <view name="console">
       <layout file="layouts/console-gui.layout.xml" requires="graphical layout widgets"/>
       <layout file="layouts/console-tui.layout.xml" requires="cell widgets"/>
+      <layout file="layouts/console-panels.xml" kind="widgets" requires="widgets"/>
       <layout file="layouts/console-panels-alt.xml" audience="client" for="ExampleClient"/>
       <layout file="layouts/console-floor.xml" requires=""/>
     </view>

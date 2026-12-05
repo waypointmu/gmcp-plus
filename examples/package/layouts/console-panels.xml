@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A predefined widget set (kind="widgets"): panels for a player who does not want the full layout. -->
+<layout format="1" id="console-panels" version="1.0.0">
+  <screen id="console" title="Helm">
+    <vbox gap="1c">
+      <bar id="hull" value="{@Char.Vitals:hp}" max="{@Char.Vitals:maxhp}" label="HP"/>
+      <button id="hail" label="Hail" cmd="comm.hail"/>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>
