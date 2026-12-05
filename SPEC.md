@@ -28,8 +28,10 @@ require any particular client library or scripting API.
 
 ### 1.1 Non-goals
 
-- GMCP+ does not define how a client draws a layout. Libraries do that. A
-  conforming client may draw a layout with any library or none.
+- GMCP+ does not define how a client draws a layout. A library does that. A
+  conforming client may draw a layout with any library or none. What GMCP+ does
+  define is how a package declares the library it needs, how a client checks it at
+  install time, and how a client reports what it cannot draw (sections 6.10 and 7.10).
 - GMCP+ does not define a scripting API. Packages get whatever API their
   client offers, within the limits of section 7.
 - GMCP+ does not add a new Telnet option. It runs on option 201.
@@ -209,13 +211,17 @@ capabilities:
 | Field | Meaning |
 |---|---|
 | `classes` | Array of presentation classes the client can draw: `graphical`, `cell`, `text` (section 6.1). |
-| `color` | `none`, `16`, `256` or `truecolor`. |
-| `unicode` | `true` if the client renders UTF-8. |
 | `widgets` | Optional. Names of the optional widgets the client implements (section 6.4). Core widgets are never listed. |
 | `max_body` | Optional. The largest body the client accepts, if it differs from the default. |
 
-A server MUST choose layout variants (section 6.3) using `GNext.Core.Client`.
-A client that sends no `GNext.Core.Client` is treated as `classes: ["text"]`.
+Colour depth and character encoding are not sent here. They come from telnet:
+the server reads them from the TTYPE cycle (MTTS bit field, ANSI, UTF-8, 256
+colours, truecolor) and from the CHARSET option. Telnet reports what the client
+claims to render. `GNext.Core.Client` reports what it can draw, which telnet cannot.
+
+A server MUST choose layout variants (section 6.3) using `GNext.Core.Client` and
+the telnet colour and encoding answers. A client that sends no `GNext.Core.Client`
+is treated as `classes: ["text"]`.
 
 ### 3.3 Changing features
 
@@ -557,6 +563,28 @@ fetched only under section 7.9, and a client MUST NOT send credentials with it.
 
 ---
 
+### 6.10 Reference library
+
+GMCP+ does not require a library. It defines the contract a library must meet, and
+it names one reference library, **cairn**, which a client MAY use.
+
+- **cairn** is the suggested standard library for presentation, in Lua and in
+  JavaScript. Its modules are the core widget vocabulary (section 6.4), and it
+  draws the frames and panels of sections 6.8 and 6.9.
+- Clients on different platforms SHOULD implement the same cairn module names and
+  behaviour, so that a package written against cairn works on any client that
+  ships it. A platform port of cairn draws each widget with that platform's own
+  drawing code.
+- A client that does not ship cairn, or that ships a different library, MUST still
+  meet section 6.5 (fallbacks) and report any widget it cannot draw (section 7.11).
+
+The name cairn is informative. A conforming client needs only the contract in this
+section.
+
+---
+
+---
+
 ## 7. Packages
 
 ### 7.1 Archive
@@ -612,7 +640,7 @@ exceeded:
 | `package` `id`, `version`, `format` | Identity. `id` matches `[a-z0-9][a-z0-9._-]{0,63}`. `version` is semver. `format` is `1`. |
 | `title` | Display name. |
 | `publisher` | Optional. Name and signing key. |
-| `requires` | The GNext edition and API version needed, and the features that MUST be present. |
+| `requires` | The GNext edition and API version needed, the features that MUST be present, and the libraries the package needs (`<library>`, section 7.10). |
 | `entry` | A script entry point, with `lang` (`lua` or `js`) and `file`. See section 7.4. |
 | `subscribe` | Data packages the package needs while it runs. |
 | `layout` | A layout document. Variants (section 6.3) are named by `class`. |
@@ -694,6 +722,69 @@ A server offers packages with `GNext.Package.Offer`:
   unless the player has allowed another host.
 - A client reports the outcome with `GNext.Package.State {id, version, state,
   reason?}`, where `state` is `running`, `refused` or `failed`.
+
+### 7.10 Library requirements
+
+A package declares the libraries it needs in `package.xml`:
+
+```xml
+<requires edition="1" api="1">
+  <feature>GNext.Layout</feature>
+  <library id="cairn" lang="js" version="&gt;=1.0 &lt;2.0"/>
+  <library id="cairn" lang="lua" version="&gt;=1.0 &lt;2.0" optional="true"/>
+</requires>
+```
+
+| Attribute | Meaning |
+|---|---|
+| `id` | The library's identifier. |
+| `lang` | `lua` or `js`. A library is needed in the language of the entry point that uses it. |
+| `version` | A semver range. |
+| `optional` | `true`: the package still loads without the library, using its fallbacks. |
+
+**Install-time check (normative).** Before a package runs, the client MUST check
+each required library:
+
+1. If the client has a library with that `id`, `lang` and a version in range, the
+   check passes.
+2. If not, and the library is available as a library package (section 7.1, a
+   package of `kind="library"`), the client MAY offer to install it, under the rules
+   of section 7. The player decides.
+3. If the library is still missing, the client MUST refuse the package with
+   `GNext.Package.State {state: "refused", reason: "missing_library"}`, unless the
+   library is `optional`. An optional library that is missing is not an error.
+
+A library package is an ordinary `.gpk` archive whose `package.xml` has
+`kind="library"`. It is verified, pinned and signed under section 7.6 like any
+other package.
+
+### 7.11 Reporting what a client cannot do
+
+A client that cannot draw or run something a package uses MUST say so. It sends:
+
+```json
+GNext.Support.Report {"package": "example-vitals",
+  "items": [
+    {"kind": "widget", "name": "radar", "reason": "unsupported_widget"},
+    {"kind": "frame", "name": "floating", "reason": "unsupported_frame_type"},
+    {"kind": "library", "name": "cairn", "lang": "lua", "reason": "missing_library"},
+    {"kind": "event", "name": "impact.hit", "reason": "not_implemented"}
+  ]}
+```
+
+| Field | Meaning |
+|---|---|
+| `package` | The package the items belong to. Optional: omit it for items that belong to the client as a whole. |
+| `items` | List of `{kind, name, reason, lang?}`. `kind` is `widget`, `frame`, `event`, `library`, `package` or `feature`. |
+| `reason` | `unsupported_widget`, `unsupported_frame_type`, `unsupported_content`, `missing_library`, `not_implemented`, `denied`. |
+
+A client sends `GNext.Support.Report` after the install-time check, and again when
+the set of unsupported items changes. A server MAY use the report to choose
+other variants or fallbacks. A server MUST NOT treat a report as a reason to
+disconnect the player.
+
+The report is also how a client tells a package author what to provide. A
+client SHOULD show the player what was reported, in the client's own words.
 
 ---
 
@@ -988,6 +1079,7 @@ subject to the category and event rules above.
 | `GNext.Frame.Terminal`, `GNext.Frame.Image` | server to client | 6.9 |
 | `GNext.Frame.Opened`, `GNext.Frame.Closed`, `GNext.Frame.Resized` | client to server | 6.9 |
 | `Char.Login.Default`, `Char.Login.Credentials`, `Char.Login.Result` | both | 14.1 |
+| `GNext.Support.Report` | client to server | 7.11 |
 | `GNext.Sound.Play`, `GNext.Sound.Stop` | server to client | 14.3 |
 | `Client.Typing.Settings`, `Client.Typing.Local.Prefixes`, `Client.Typing.Local.State`, `Client.Typing.Local.Event` | both | 14.2 |
 
