@@ -1072,8 +1072,8 @@ A package declares the libraries it needs in `package.xml`:
 ```xml
 <requires edition="1" api="1">
   <feature>GNext.Layout</feature>
-  <library id="cairn" lang="js" version="&gt;=1.0 &lt;2.0"/>
-  <library id="cairn" lang="lua" version="&gt;=1.0 &lt;2.0" optional="true">
+  <library id="cairn" lang="js" version="^1.0"/>
+  <library id="cairn" lang="lua" version="^1.0" optional="true">
     <feature name="panels" version="1" optional="true"/>
   </library>
 </requires>
@@ -1083,7 +1083,7 @@ A package declares the libraries it needs in `package.xml`:
 |---|---|
 | `id` | The library's identifier, for example `cairn`. |
 | `lang` | `lua` or `js`. The language of the entry point that uses the library. |
-| `version` | A semver range. |
+| `version` | A semver range. Caret notation is the usual form: `^1.0` means at least 1.0.0 and below 2.0.0. Before 1.0, a caret locks the minor version: `^0.2` means at least 0.2.0 and below 0.3.0. An open lower bound is written `&gt;=2.1`, since `>` is legal in an XML attribute, and `<` is written `&lt;`. |
 | `optional` | `true`: the package still loads without the library, using its fallbacks. |
 | `feature` | Optional child elements naming feature sets the package needs from the library (section 6.11), with a `version` and an `optional` flag of their own. |
 
