@@ -898,7 +898,7 @@ Conformance to this section is tested by the geometry set in the conformance sui
 
 ### 7.1 Archive
 
-A GNext package is a **zstd-compressed tar archive** with the extension `.gpk`.
+A GNext package is a **zstd-compressed tar archive**. Its standard extension is `.gnpk`.
 The archive's first entry MUST be `package.xml`.
 
 - Only regular files and directories are allowed. No symbolic links, hard links
@@ -908,8 +908,10 @@ The archive's first entry MUST be `package.xml`.
   sounds (OGG, WAV, MP3), fonts (WOFF2, TTF, OTF), and text. A package reads its
   own files by path. No package reads another package's files.
 
-**Extension.** `.gpk` is the neutral extension. A client MAY accept a vendor
-extension for the same format. The format does not change with the extension.
+**Extensions.** The standard extension is `.gnpk`. A client MUST accept `.gnpk`.
+`.wpk` is an alias for the same format, which WaypointMU uses. A client MAY accept
+`.wpk`. The format does not change with the extension, and the extension carries no
+meaning beyond the format.
 
 ### 7.2 Limits
 
@@ -1053,7 +1055,7 @@ A server offers packages with `GNext.Package.Offer`:
 
 ```json
 {"id": "example-vitals", "version": "1.2.0", "sha256": "…", "size": 84210,
- "url": "https://example.org/packs/example-vitals-1.2.0.gpk"}
+ "url": "https://example.org/packs/example-vitals-1.2.0.gnpk"}
 ```
 
 - `url` is optional. A server MAY instead send the archive inline, in chunks, for
@@ -1085,7 +1087,7 @@ A package declares the libraries it needs in `package.xml`:
 | `optional` | `true`: the package still loads without the library, using its fallbacks. |
 | `feature` | Optional child elements naming feature sets the package needs from the library (section 6.11), with a `version` and an `optional` flag of their own. |
 
-**A library package** is an ordinary `.gpk` archive whose `package.xml` has
+**A library package** is an ordinary `.gnpk` archive whose `package.xml` has
 `kind="library"`. It declares what it provides and which host ABI it binds to:
 
 ```xml
@@ -1481,7 +1483,7 @@ GMCP+ changes these:
 - Precursor message names are replaced by `GNext.*` names. The precursor names are
   not part of GMCP+.
 - The package manifest is `package.xml`, not JSON.
-- The archive is `.gpk`, with `package.xml` as the first entry.
+- The archive is `.gnpk` (`.wpk` is accepted as an alias), with `package.xml` as the first entry.
 - Game-specific widgets and content packages are not part of the core vocabulary.
 
 ## Appendix C. Lineage and sources
