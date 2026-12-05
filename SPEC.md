@@ -371,33 +371,45 @@ variant for the client's classes is handled by section 6.5.
 
 ### 6.2 The layout document
 
-A layout is a document with a `format` number, an `id`, a `version` (semver),
-optional `tokens` (design values), and `screens`, a map of screen id to screen.
+A layout is an XML document, `<layout>`, with a `format` number, an `id`, a
+`version` (semver), optional `<tokens>` (design values), and one or more
+`<screen>` elements. The normative grammar is the XSD published with this
+specification (open question O4). Until it is published, the examples here define
+the grammar.
 
-```json
-{"format": 1, "id": "example-main", "version": "1.0.0",
- "tokens": {"color.accent": "#ff9900"},
- "screens": {
-   "main": {"title": "Main", "root": {
-     "widget": "label", "children": [
-       {"id": "hp", "widget": "bar", "bind": {"value": "@Char.Vitals:hp", "max": "@Char.Vitals:maxhp"}},
-       {"id": "text", "widget": "textport"}
-     ]}}}}
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<layout format="1" id="example-main" version="1.0.0">
+  <tokens>
+    <token name="color.accent" value="#ff9900"/>
+  </tokens>
+  <screen id="main" title="Main">
+    <vbox gap="1c">
+      <bar id="hp" value="{@Char.Vitals:hp}" max="{@Char.Vitals:maxhp}" label="Hit points"/>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>
 ```
 
-Each node has:
+The XML rules are:
 
-| Key | Meaning |
+| Form | Meaning |
 |---|---|
-| `widget` | A name from the vocabulary (section 6.4). |
-| `props` | Literal property values. |
-| `bind` | Map of property to a data path. A bound property overrides a literal of the same name. A path is `@Package.Name:field`, read from the subscribed document. |
-| `on` | Map of event to action. Actions are defined in section 6.6. |
-| `layout` | `dir` (`row`, `col`, `grid`, `stack`), `weight`, `size`, `gap`, `pad`. |
-| `children` | Child nodes, laid out by `layout.dir`. |
-| `fallback` | Ordered widget names to try if the client lacks `widget` (section 6.5). |
-| `show_if` | A data path. The node is shown only while the value is `true`. |
-| `label` | Accessible name. |
+| `<widget ...>` | A node. The element name is a widget from the vocabulary (section 6.4). |
+| An attribute without braces | A literal property value. |
+| An attribute in braces, `{@Package.Name:field}` | A bound property. A data path, re-evaluated when its value changes. A bound property overrides a literal of the same name. |
+| `<vbox>`, `<hbox>`, `<grid>`, `<stack>` | Containers. They lay out their children in that direction. |
+| `weight`, `size`, `gap`, `pad` | Layout hints (see Units below). |
+| `fallback="a b"` | Ordered widget names to try if the client does not draw the widget (section 6.5). |
+| `show-if="{@path}"` | Shown while the bound value is `true`. |
+| `accessible-name` | The accessible name of the node. |
+| `id` | The identifier of the node. Required when the node is bound, addressed by an action, or used as a frame id (section 6.9). |
+| `<on event="click" cmd="verb" args='{...}'/>` | An action child (section 6.6). |
+| `<when>` and `<variant>` | Device switches (section 6.12). |
+
+A layout uses data paths and nothing else to read game state. Any computation
+belongs in the package's script (section 1.1).
 
 **Every screen MUST contain exactly one `textport` node.** The textport is the
 player's own text pane, and a client MUST draw it on every screen.
@@ -408,15 +420,15 @@ client, one unit is one eighth of a cell width and one sixteenth of a cell heigh
 
 ### 6.3 Variants
 
-A package or a layout offers variants for each presentation class. The server
-chooses the variant that matches `GNext.Core.Client`. A variant has the same
-`id` and a `class` field:
+A variant is a `<variant>` element inside a node, or a separate layout view for a
+class (section 7.3). It has the same `id` as the node it replaces, and a `class`
+attribute. The client chooses the variant that matches its classes (section 6.12).
 
 - **One layout, several classes.** The same document works for each class; the
   client maps the widgets it has.
 - **Separate layouts.** Where a class needs a different arrangement (a `cell`
-  screen cannot hold a large graphic), the package provides a separate layout for
-  that class, with the same screen ids.
+  screen cannot hold a large graphic), the package provides a separate layout view
+  for that class, with the same screen ids.
 
 ### 6.4 The core widget vocabulary, version 1
 
@@ -619,6 +631,63 @@ Example: a client that draws layouts and widgets, but has no panel or frame draw
 declares `layout` and `widgets`. A package that needs panels declares them optional,
 and the package's text panel list (section 6.8) is what that client shows.
 
+### 6.12 Device switches and view targeting
+
+A layout or a package changes for a client only through the rules below.
+
+**Switches.** `<when>` and `<variant>` are evaluated against the client's
+capabilities. A `<when>` test may combine:
+
+- `class`: `graphical`, `cell` or `text` (section 6.1).
+- `color`: the least colour depth the client must have, from `16`, `256` or
+  `truecolor`. The client's answer comes from telnet (section 3.2).
+- `above` and `below`: the width in cells.
+- `feature`: a cairn feature set the client declares (section 6.11).
+
+A `<when>` element contains the content that applies while its test is true. A
+`<variant>` element is an alternative for a class, used in place of the default
+content of its parent node.
+
+```xml
+<gauge id="hull" value="{@Space.Damage.Stat:hull.cur}" max="{@Space.Damage.Stat:hull.max}">
+  <when class="cell" below="80c" label="H"/>
+  <variant class="cell" style="blocks"/>
+</gauge>
+```
+
+**Audience.** A view (section 7.3) declares its `audience`:
+
+- `all` (the default): usable by any client whose capabilities meet the view's
+  `requires`.
+- `client`: usable only by the client named in `for`.
+
+**Capabilities first (normative).** A switch or view MUST be written against
+capabilities. A switch or view that names a client (`client` on a `<when>`, or
+`audience="client"` with `for`) is permitted only where capabilities cannot tell
+two clients apart. Such a switch or view MUST be accompanied by a capability-based
+one that covers every other client, so that a client that is not named still
+receives a view. Packages that name a client everywhere are not conforming to this
+rule.
+
+**Resolution (normative).** For each view the client uses the first of these that
+matches:
+
+1. A `client` view whose `for` equals the name the client sent in `Core.Hello`,
+   compared without regard to case.
+2. An `all` view whose `requires` the client meets.
+3. The text panel list (section 6.8), if the package has one.
+4. Otherwise the view is not shown, and the client reports it (section 7.11).
+
+Inside a layout, `<when>` and `<variant>` are evaluated the same way: the first that
+matches is used, and content with no switch applies to every client.
+
+**Predefined widget sets.** A view of kind `widgets` is a fixed set of core widgets,
+with bindings and no layout. It lets a client show a few panels, such as a radar,
+when a player mans a console, without drawing the full layout. A package MAY offer a
+widget-set view for a console and a layout view for clients that want the full
+display. Widget sets are predefined in the package. The server does not generate
+them.
+
 ---
 
 ## 7. Packages
@@ -665,7 +734,14 @@ exceeded:
   <entry lang="lua" file="main.lua"/>
   <entry lang="js" file="main.js"/>
   <subscribe pkg="Char.Vitals"/>
-  <layout file="layout.json"/>
+  <views>
+    <view id="console-immersive" kind="layout" file="layouts/console.layout.xml"
+          audience="all" requires="layout widgets frames"/>
+    <view id="console-panels" kind="widgets" file="layouts/console-panels.xml"
+          audience="all" requires="widgets"/>
+    <view id="console-panels-alt" kind="widgets" file="layouts/console-panels-alt.xml"
+          audience="client" for="ExampleClient"/>
+  </views>
   <panels> ... </panels>
   <permission name="fs.read" reason="Save your window layout"/>
 </package>
@@ -679,7 +755,7 @@ exceeded:
 | `requires` | The GNext edition and API version needed, the features that MUST be present, and the libraries the package needs (`<library>`, section 7.10). |
 | `entry` | A script entry point, with `lang` (`lua` or `js`) and `file`. See section 7.4. |
 | `subscribe` | Data packages the package needs while it runs. |
-| `layout` | A layout document. Variants (section 6.3) are named by `class`. |
+| `views` | The views the package offers: each with an `id`, a `kind` (`layout`, `widgets` or `panels`), a `file`, an `audience` (`all` or `client`), `requires` (feature sets and classes), and `for` when the audience is a client (section 6.12). |
 | `panels` | The panel list (section 6.8). |
 | `permission` | A capability the package asks for. See section 8.3. |
 
@@ -702,17 +778,14 @@ The client MUST run only entries it has verified, and only in the environment th
 
 ### 7.5 Terminal capability variants
 
-A package with a layout for each class (section 6.3) says so in `<layout>`:
+A layout adapts to the client's classes inside the layout, with `<when>` and
+`<variant>` (section 6.12). A package MAY also offer separate views per class: a
+`layout` view for `graphical` clients and a `widgets` view for `text` clients, each
+with its own `requires`. The client uses the view that matches it (section 6.12).
 
-```xml
-<layout class="graphical" file="layout-graphical.json"/>
-<layout class="cell" file="layout-cell.json"/>
-<layout class="text" file="layout-text.json"/>
-```
-
-The server or the client picks the variant that matches the client's classes. A
-package with only one layout MUST have it marked `class="any"`, which every class
-may draw, using fallbacks.
+A package with one layout that every class may draw MUST mark that view
+`audience="all"` and give fallbacks for every widget a class cannot draw
+(section 6.5).
 
 ### 7.6 Signing and pinning
 
@@ -959,13 +1032,19 @@ A conformance test set will accompany the specification (open question O7).
 - **O1. JSON key case.** Lowercase keys (proposed), or another form? See 2.4. Open.
 - **O2. `Client.GUI`.** Exact mapping to a package offer. Needs Mudlet's own manual.
 - **O3. Registry format.** The package registry is separate from this specification. Its format is JSON or XML, and this is not yet decided. This specification does not define it.
-- **O4. Manifest schema.** The `package.xml` schema is described here by example. A formal XSD is needed for conformance testing.
+- **O4. Manifest and layout schema.** `package.xml` and layout files are XML. The XSD for both is normative and is the next deliverable. Until it is published, the examples define the grammar.
 - **O5. Core widget list.** Whether the 11 core widgets in section 6.4 are the right set for version 1.
 - **O6. Expression language.** Closed. Version 1 has no expression language. Data paths in `bind` and `show_if` only; computation belongs in the package's script.
 - **O7. Conformance suite.** Who maintains it, and where it lives.
 - **O8. Overlapping mudstandards packages.** `Char.Login` and `Client.Typing` are embedded (section 14). `Discord` and `Overland` are not embedded, because packages can declare what they need. `Mudstd.Frame` is adopted (section 6.9). `Webview.Open` is refused (section 8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
 
 ---
+
+## Decided
+
+- **2026-12-05.** Layouts and manifests are XML. Wire messages, the registry and package data stay JSON.
+- **2026-12-05.** Device switches and view targeting are capability-first. A client-specific switch or view is permitted only where capabilities cannot tell clients apart, and must have a capability-based fallback.
+- **2026-12-05.** cairn is the standard library. Partial implementations declare feature sets (section 6.11).
 
 ## 14. Embedded packages
 
