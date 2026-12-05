@@ -1331,6 +1331,20 @@ are:
 | `Client.Media.Default {"url": "https://.../"}` | The base URL for media files. The URL ends in `/`. |
 | `Client.Media.Load {"name": "file.mp3", "url"?: "https://.../"}` | Cache a file. `name` may include a folder, such as `weather/lightning.mp3`. |
 | `Client.Media.Play {...}` | Play a file. See the fields below. |
+| `Client.Media.Stop {...}` | Stop media. See the fields below. |
+
+`Client.Media.Stop` stops media. An empty body stops all media. Otherwise it stops
+the media that match the fields given:
+
+| Field | Meaning |
+|---|---|
+| `name` | Stop the media with this file name. |
+| `type` | Stop media of this type: `sound`, `music` or `video`. |
+| `tag` | Stop media with this tag. |
+| `priority` | Stop media whose priority is less than or equal to this value (1 to 100). |
+| `key` | Stop the media with this key. |
+| `fadeaway` | Fade out over this many milliseconds from the current position, then stop. |
+| `fadeout` | The fade-out duration, used when the playing media did not set one in `Client.Media.Play`. Default 5000 ms. |
 
 `Client.Media.Play` fields:
 
