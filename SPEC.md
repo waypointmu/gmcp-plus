@@ -586,6 +586,39 @@ implementation.
 A package that needs cairn declares it (section 7.10). The name is the only part of
 this section that is informative: a client needs the interface, not the name.
 
+### 6.11 Feature sets and partial implementations
+
+cairn is divided into named **feature sets**. Each has its own version:
+
+| Feature | Covers | Sections |
+|---|---|---|
+| `layout` | Screens, nodes, bindings, variants | 6.2, 6.3 |
+| `widgets` | The core widget vocabulary | 6.4 |
+| `fallbacks` | Fallback chains and text rendering | 6.5 |
+| `actions` | The `on` actions and keyboard operation | 6.6, 6.7 |
+| `panels` | Panel lists | 6.8 |
+| `frames` | Frames for panels and windows | 6.9 |
+
+Rules (normative):
+
+1. **All or nothing per version.** An implementation declares a feature set at a
+   version only when it implements every part of that version. There is no partial
+   feature set. A client that draws some widgets of `widgets` declares no `widgets`
+   at all, and reports the widgets it cannot draw (section 7.11).
+2. **Declared, not assumed.** An implementation declares its feature sets in its
+   library record (section 7.10). It MUST NOT declare a feature set it does not
+   fully implement.
+3. **Any subset is conforming.** A client MAY implement any subset of feature sets.
+   A client that draws layouts but not panels declares `layout` and `widgets`, and
+   nothing else.
+4. **Verified.** The conformance suite (open question O7) tests each feature set. A
+   client that declares a feature set and fails its tests is not conforming for
+   that feature set, and MUST stop declaring it.
+
+Example: a client that draws layouts and widgets, but has no panel or frame drawing,
+declares `layout` and `widgets`. A package that needs panels declares them optional,
+and the package's text panel list (section 6.8) is what that client shows.
+
 ---
 
 ## 7. Packages
@@ -734,7 +767,9 @@ A package declares the libraries it needs in `package.xml`:
 <requires edition="1" api="1">
   <feature>GNext.Layout</feature>
   <library id="cairn" lang="js" version="&gt;=1.0 &lt;2.0"/>
-  <library id="cairn" lang="lua" version="&gt;=1.0 &lt;2.0" optional="true"/>
+  <library id="cairn" lang="lua" version="&gt;=1.0 &lt;2.0" optional="true">
+    <feature name="panels" version="1" optional="true"/>
+  </library>
 </requires>
 ```
 
@@ -744,13 +779,19 @@ A package declares the libraries it needs in `package.xml`:
 | `lang` | `lua` or `js`. The language of the entry point that uses the library. |
 | `version` | A semver range. |
 | `optional` | `true`: the package still loads without the library, using its fallbacks. |
+| `feature` | Optional child elements naming feature sets the package needs from the library (section 6.11), with a `version` and an `optional` flag of their own. |
 
 **A library package** is an ordinary `.gpk` archive whose `package.xml` has
 `kind="library"`. It declares what it provides and which host ABI it binds to:
 
 ```xml
 <package id="cairn-lua" version="1.0.3" format="1" kind="library">
-  <provides id="cairn" lang="lua" version="1.0.3"/>
+  <provides id="cairn" lang="lua" version="1.0.3">
+    <feature name="layout" version="1"/>
+    <feature name="widgets" version="1"/>
+    <feature name="fallbacks" version="1"/>
+    <feature name="actions" version="1"/>
+  </provides>
   <abi name="host" version="2"/>
 </package>
 ```
@@ -773,7 +814,15 @@ ABI version it was built against.
    library is `optional`. An optional library that is missing is not an error.
 
 The client chooses the library. A package MUST NOT name a library file, a URL or a
-host ABI version. It names only the `id`, `lang` and `version` range.
+host ABI version. It names only the `id`, `lang`, `version` range and the feature sets
+it needs.
+
+**Features.** An implementation satisfies a requirement only if it declares every
+feature the package names as required, at a compatible version (section 6.11). A
+missing optional feature is not an error: the package runs and uses the fallbacks
+for that feature. If the installed implementation lacks a required feature, the
+client looks for another implementation that has it (step 2). If none does, the
+package is refused with `missing_feature`.
 
 ### 7.11 Reporting what a client cannot do
 
@@ -793,7 +842,7 @@ GNext.Support.Report {"package": "example-vitals",
 |---|---|
 | `package` | The package the items belong to. Optional: omit it for items that belong to the client as a whole. |
 | `items` | List of `{kind, name, reason, lang?}`. `kind` is `widget`, `frame`, `event`, `library`, `package` or `feature`. |
-| `reason` | `unsupported_widget`, `unsupported_frame_type`, `unsupported_content`, `missing_library`, `abi_mismatch`, `not_implemented`, `denied`. |
+| `reason` | `unsupported_widget`, `unsupported_frame_type`, `unsupported_content`, `missing_library`, `missing_feature`, `abi_mismatch`, `not_implemented`, `denied`. |
 
 A client sends `GNext.Support.Report` after the install-time check, and again when
 the set of unsupported items changes. A server MAY use the report to choose
@@ -884,6 +933,8 @@ There are four levels. A client states which it meets.
 | 1: GNext core | Level 0, plus section 3 (handshake) and section 4 (subscriptions and events). |
 | 2: GNext commands | Level 1, plus section 5 (commands). |
 | 3: GNext presentation | Level 2, plus section 6 (layout) and section 7 (packages), and the security rules of section 8. |
+
+A client's presentation claim is also made per feature set of cairn (section 6.11). A claim of level 3 requires the feature sets `layout` and `widgets`. Other feature sets may be claimed separately.
 
 A conformance test set will accompany the specification (open question O7).
 
