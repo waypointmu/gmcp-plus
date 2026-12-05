@@ -16,7 +16,7 @@ GMCP+ is a superset of GMCP. It keeps the GMCP wire exactly as GMCP defines it,
 and adds, on top of it:
 
 1. **Negotiated feature packages** under the `GNext.` namespace: handshake,
-   commands, subscriptions with live data, events, contexts and layouts.
+   commands, subscriptions with live data, events, places, routes and layouts.
 2. **A declarative presentation layout** (`GNext.Layout`): what a game wants
    shown, described as data, that any client may draw or degrade.
 3. **A package format**: a signed, sandboxed archive with a `package.xml`
@@ -231,7 +231,7 @@ is treated as `classes: ["text"]`.
 
 A client changes its features with `Core.Supports.Add` or `Core.Supports.Remove`.
 The server MUST send a new `GNext.Core.Welcome` after any change to a `GNext.*`
-entry. The new Welcome replaces the previous one. Subscriptions and contexts that
+entry. The new Welcome replaces the previous one. Subscriptions and places that
 depend on a removed feature MUST be ended by the server, and the server SHOULD say
 so in a `GNext.Event` (section 4.4).
 
@@ -393,71 +393,51 @@ A server uses `GNext.Event` with `type: "notice"` to tell the player something t
 client should show as a line of text. Clients MUST show notices even if they do
 not draw a layout.
 
-### 4.5 Contexts (`GNext.Context`)
+### 4.5 Places (`Player.Place`)
 
-A **context** says which screen the player is on right now. For example, the player
-has taken a console. A **layout** says what a screen looks like. A context selects
-one of a package's views (section 6.12) for the moment. The two are separate: a
-context is a signal, and a layout is content. A client shows a layout only while a
-context names it, unless the package offers it with `audience="all"` and no context
-needs it.
+The client needs to know where the player is, so it can choose the views to show. That
+is state, not a happening, so it is a data package, `Player.Place`, and not a message
+stream. It is subscribed like any package (section 4.1), its snapshot comes on subscribe,
+and each change is a patch (section 4.2).
 
-Contexts were found through testing of CMCP 0.2: a client that did not know which
-console the player held could not tell which screen to show.
+```json
+{"places": [
+  {"kind": "ship",    "id": "ss-booty-king", "label": "SS Booty King", "theme": "federation"},
+  {"kind": "console", "id": "operations",    "label": "Operations",    "ship": "ss-booty-king"},
+  {"kind": "room",    "id": "transporter",   "label": "Transporter Room", "ship": "ss-booty-king"}
+]}
+```
 
-**Messages.**
-
-| Message | Direction | Meaning |
-|---|---|---|
-| `GNext.Context {rev, op, context?, stack?}` | server to client | Changes the context stack. |
-| `GNext.Context.Close {id, reason}` | client to server | The player closed a context. |
-
-`op` is one of:
-
-- `push`: add `context` on top of the stack.
-- `pop`: remove the top context.
-- `set`: replace the whole stack with `stack`. A server sends `set` on resync.
-
-A `context` has:
+Each entry of `places` has:
 
 | Field | Meaning |
 |---|---|
-| `type` | The game's name for the kind of context. The specification defines no context types. A game uses its own names. |
-| `id` | The identifier the game gives the context. The client uses it, with the type and the game origin, as the key for the player's remembered choice (rule 6). |
+| `kind` | The game's name for the kind of place. The specification defines no kinds. A game uses its own names, and routes (section 6.18) match on them. |
+| `id` | The identifier of the place, unique within its kind. |
 | `label` | Optional. The name the player sees. |
-| `view` | Optional. The `name` of a view the package offers. The client chooses among that view's alternatives (section 6.14). |
-
-```json
-{"rev": 3, "op": "push", "context": {"type": "station", "id": "helm", "label": "Helm", "view": "console"}}
-{"rev": 4, "op": "pop"}
-```
+| `ship` | Optional. The `id` of the ship the place is on. |
+| `theme` | Optional. A suggested look (section 6.19). The client may ignore it. |
 
 **Rules (normative).**
 
-1. **Counter.** `rev` starts at 1 for a connection and increases by 1 for each
-   `GNext.Context`. A client applies messages in order. A message whose `rev` is
-   not the next value is a gap: the client requests a resync with
-   `GNext.Resync {"pkg": "GNext.Context", "have": rev}`, and the server answers with
-   a `set`.
-2. **Offering the presentations.** When a context is pushed and names a `view`, the
-   client offers the player that view's presentations (section 6.16): the immersive
-   layout, and the widget presentation (section 6.15). The player chooses one. The
-   client does not switch to a presentation the player has not chosen, except that it
-   uses the player's remembered choice for that context (rule 6).
-   If there is no `view`, or no view matches, the client shows its text view for the
-   context.
-6. **Remembered per context.** The client remembers the player's choice for each context
-   type and id, and offers it again the next time the same context is pushed. The server
-   sends only the context and its view. The client decides what the player sees.
-   The player can change the choice at any time. A new context uses the `layout_mode`
-   default (section 6.14).
-3. **Text is never replaced.** A context changes the screen, never the textport
+1. **Order.** `places` is replaced as a whole on each change, because an array is replaced
+   whole in a merge patch (section 4.2). The sequence number of section 4.2 orders the
+   changes, so no separate counter is needed.
+2. **Only the game changes it.** The server sets places when the player moves, mans a
+   console, boards or leaves a ship, or is moved by an admin or a script. The client
+   never sends a place.
+3. **Empty is valid.** An empty `places` list means the player is in no place with a
+   screen. The client shows only the textport.
+4. **Text is never replaced.** A place changes the screens, never the textport
    (section 6.13).
-4. **Closing.** When the player closes the screen for a context, the client sends
-   `GNext.Context.Close`, and the server decides what happens. Hiding the screen
-   (screen-off, section 6.13) is local and sends nothing.
-5. **Requirements.** A client receives `GNext.Context` only if it advertised
+5. **Closing is local.** Hiding a screen (screen-off, section 6.13) sends nothing. The
+   game decides when a place ends, by changing `places`.
+6. **Requirements.** A client subscribes to `Player.Place` only if it advertised
    `GNext.Layout` (section 3.1).
+7. **Remembered choice.** The client remembers the player's presentation choice for each
+   place, keyed by game origin, `kind` and `id`, and offers it again when the place
+   returns. A new place uses the `layout_mode` default (section 6.14).
+
 
 ---
 
@@ -581,8 +561,8 @@ draw SVG uses the fallback of the node (section 6.5), or places the node by its 
 The standard effects are the kinds a theme may name: `sweep`, `pulse`, `blink`, `scan`,
 `shimmer` and `flicker`. A client implements each kind itself, and an effect the client
 does not implement is not drawn. The condition is a function, as for a bound value. The
-`period` is in milliseconds and is a hint: the client may slow an effect for reduced motion
-(section 6.13). A package cannot add an effect kind. A custom effect is made from script,
+`period` is in milliseconds. Under reduced motion an effect is drawn at four times its
+period, and `flicker`, `blink` and `scan` are drawn static (section 6.17, rule 1). A package cannot add an effect kind. A custom effect is made from script,
 through the `cairn.anim` calls (section 6.17). Transitions and states are declared in the
 same layout (section 6.17).
 
@@ -645,8 +625,8 @@ draw falls back as section 6.5 says.
 
 Optional widgets, which a client MAY draw and MUST list in `GNext.Core.Client.widgets`
 if it does: `joystick` (two axes and a throttle), `radar` (contacts around a
-point), `lights`. Packages that depend on an optional widget MUST give it a
-fallback.
+point), `lights`, `viewscreen` (a forward view of the contacts in a place, section 6.18).
+Packages that depend on an optional widget MUST give it a fallback.
 
 **Game-specific widgets are not part of this vocabulary.** A package that needs
 one defines it in its own package, under a name in its own namespace, and gives
@@ -1009,10 +989,10 @@ order. A view with `audience="client"` (section 6.12) is tried first.
 
 **Player setting `layout_mode`.** The client provides `layout_mode`, which answers the
 player's question: do they want an immersive environment or a widget environment? It is
-the default for a context the player has not chosen for before (section 4.5, rule 6).
+the default for a place the player has not chosen for before (section 4.5, rule 7).
 The values are `immersive` (the default) and `widgets`. In `widgets` mode the client
 offers the widget presentation first. The player can change it at any time, and the
-choice is remembered per context.
+choice is remembered per place.
 
 **Views and alternatives.** A view is a named unit: a `<view name="...">` holds one or
 more `<layout>` alternatives, each with its own `requires` (section 7.3). A request names
@@ -1092,7 +1072,7 @@ from its alternatives (section 7.3), and the client offers the ones that match i
 | **Immersive** | A `<layout>` alternative with `kind="layout"` (the default kind). | Its `requires` are met. |
 | **Widgets** | A `<layout kind="widgets">` alternative, with the player's catalogue choice (section 6.15). | Its `requires` are met. |
 
-The client offers every presentation that matches (section 4.5, rule 2), and the player
+The client offers every presentation that matches (section 6.18), and the player
 chooses one. Where one view has several immersive alternatives, the one with the most
 specific match is the presentation offered for that class (section 6.14). The text
 presentation is always available: it is the textport with the panel list (section 6.8).
@@ -1235,6 +1215,65 @@ point (section 7.4). They run in the package's sandbox like any other code-behin
    wait on it, in the same way.
 
 
+### 6.18 Routes, regions and reads
+
+A **route** maps a place (section 4.5) to a view. Routes are declared in the package
+(section 7.3):
+
+```xml
+<routes>
+  <route kind="ship"    view="shiproom"  region="chrome"/>
+  <route kind="console" id="operations"  view="operations"/>
+  <route kind="room"    id="transporter" view="transporter" priority="2"/>
+  <route kind="room"                     view="corridor"/>
+</routes>
+```
+
+**Rules (normative).**
+
+1. **Match.** A route matches a place when the `kind` is equal and, if the route gives an
+   `id`, the `id` is equal too. Nothing else is tested. There are no expressions
+   (section 4.5).
+2. **Regions.** A route names a `region`, which defaults to `main`. A region shows one
+   view at a time. Different regions show at the same time, so a `chrome` region can show
+   the ship's frame, alert pill and notice row alongside a `main` view.
+3. **Specificity.** When several routes match one region, the most specific wins. A route
+   with an `id` beats one without. Then the higher `priority` wins. Then document order.
+4. **Removal is implicit.** When no place matches a route, its view is not shown. Nothing
+   is sent to remove it.
+5. **Views.** A route names a view of the package. The alternative is chosen by section
+   6.14 and the presentation by section 6.16.
+6. **No match.** With no route matching in any region, only the textport is shown.
+7. **Reads.** A view declares, in `reads`, the data packages its bindings use, as a
+   space-separated list. The client subscribes to them (section 4.1) when the view is
+   shown, and releases them when it is hidden. A package the view does not declare is not
+   subscribed for that view.
+8. **Viewscreen.** A `viewscreen` widget (section 6.4) shows the contacts of the data
+   package its view reads, while it is on screen. The events of a place, such as sightings
+   and hails, reach the client whether or not a viewscreen is on screen (section 4.3).
+9. **Ship chrome is a view.** The ship's frame, alert pill and notice row are an ordinary
+   view in a `chrome` region, routed from `kind="ship"`. They need no separate mechanism.
+
+### 6.19 Looks and theme packages
+
+A **look** is how a view is drawn: colours, fonts, frame shapes and motion. The player
+chooses it. The game may suggest one. The rules, in order:
+
+1. **The player's choice.** The client's `look` setting. Its value is `auto` or the name
+   of a look the client has. A named look always wins.
+2. **The game's suggestion.** When the setting is `auto`, the `theme` of the place, or of
+   the route that matched, is used if the client has that look.
+3. **The default.** Otherwise, the look in the main package for that view.
+
+A look other than the default is a **theme package**: a package with `kind="theme"` and no
+code. Its look is a file in the theme-pack format of CMCP chapter 19, which is data only:
+no code, no I/O, and no image data. A theme package is delivered and verified like any
+other (sections 7.9 and 7.13), and it needs only the consent the player gives packages.
+It is fetched when first chosen, not at login.
+
+If a suggested or chosen look is not available, the default is used and the client reports
+`missing_theme` under section 7.11. Nothing fails.
+
 ---
 
 ## 7. Packages
@@ -1315,8 +1354,9 @@ exceeded:
 | `entries` | The script entry points, in order of preference, each with `lang`, `file`, `requires` and `priority` (section 7.4). |
 | `subscribe` | Data packages the package needs while it runs. |
 | `widgets` | Optional. The widget catalogue, in a file of its own (section 6.15). |
-| `views` | The views the package offers. Each `<view name>` holds `<layout>` alternatives. A `<layout>` has a `file` (or inline content), an `audience` (`all` or `client`), `requires` (tokens, section 6.14), and `for` when the audience is one client (section 6.12). A `kind` of `widgets` marks a predefined widget set. |
+| `views` | The views the package offers. A `<view>` may give `reads`, the data packages its layouts read (section 6.18). Each `<view name>` holds `<layout>` alternatives. A `<layout>` has a `file` (or inline content), an `audience` (`all` or `client`), `requires` (tokens, section 6.14), and `for` when the audience is one client (section 6.12). A `kind` of `widgets` marks a predefined widget set. |
 | `panels` | The panel list (section 6.8). |
+| `routes` | Optional. The routes that map places to views (section 6.18). |
 | `permission` | A capability the package asks for. See section 8.3. |
 
 A client MUST reject a package whose `package.xml` is not well-formed, whose
@@ -1597,8 +1637,9 @@ Rules for the core API (normative):
 4. **Errors stay local.** An error in a callback is logged with `api.log`, and that
    callback is not called again for the same update. Three errors in ten seconds from
    one callback disable it and report it under section 7.11.
-5. **Limits.** Callbacks run within the CPU and memory limits of section 7.2. A timer
-   below 50 ms is refused.
+5. **Limits.** A callback has a time budget of 50 ms. A callback over budget is stopped,
+   counted as an error (rule 4), and reported. Memory is within the package's limits
+   (section 7.2). A timer below 50 ms is refused.
 
 **Core and cairn.** Everything in this section is core. A package that declares cairn
 (section 7.10) may use cairn's calls in addition, such as `cairn.anim` (section 6.17)
@@ -1638,6 +1679,47 @@ package again because a session began, a connection was made, or a game was revi
    game cannot satisfy a request from another.
 8. **Location.** The cache is in the client's own user data folder, never in a package
    folder, and never shared across players on the same machine.
+
+---
+
+### 7.14 Upload
+
+A publisher may upload a package to the game through the game's own origin. The rules
+follow the file-sharing model of CMCP (chapter 21): the server decides, and the client
+only asks.
+
+- The client sends `GNext.Package.Upload {id, version, size, sha256}`.
+- The server answers with `GNext.Package.Upload.Slot {id, method, url, expires, max_size}`,
+  or with `GNext.Package.Upload.Deny {id, err, hint}`.
+- With a slot, the client sends the exact bytes of the archive in one HTTP `PUT` to `url`.
+  A small archive, up to 128 KiB, MAY instead be sent inline in
+  `GNext.Package.Upload.Chunk {id, n, of, data}` messages.
+- The server checks the hash, the signature and the publisher's permission. It then reports
+  the result with `GNext.Package.State`.
+- **The server is authoritative.** It may refuse at any step, whatever the client believed,
+  with `denied`, `too_large` or `not_permitted`.
+- **Consent.** The client never uploads without showing the player what will be sent, and
+  the player's consent to that upload.
+
+### 7.15 Validation
+
+A package is valid when it passes both of these:
+
+1. **Structure.** Its XML files match the published schemas (open question O4). The schemas
+   check element names, attribute names, types and required attributes, for `package.xml`,
+   layouts, routes, sound maps and widget catalogues.
+2. **Rules.** The checks that a schema cannot express, run by `wpmupkg check`:
+   - every `ref` in a layout names a node or a group of its `<art>` file;
+   - every `{fn:name}`, `on-change`, `on-finish` and `when` names a function the entry exports;
+   - every easing and animatable property is in the version-1 vocabulary (section 6.17);
+   - no `after` cycle, and no transition over the limits (section 6.17, rule 5);
+   - every `reads` package and every `<subscribe>` package exists;
+   - every route names a view the package offers;
+   - every sound file exists, and fits the limits of section 14.3;
+   - a theme package has no code (section 6.19);
+   - every entry's library requirements can be written as caret ranges (section 7.10).
+
+A client refuses a package that fails either check, under section 7.11.
 
 ---
 
@@ -1773,11 +1855,11 @@ There are four levels. A client states which it meets.
 | 0: GMCP | Section 2. |
 | 1: GNext core | Level 0, plus section 3 (handshake) and section 4 (subscriptions and events). |
 | 2: GNext commands | Level 1, plus section 5 (commands). |
-| 3: GNext presentation | Level 2, plus section 6 (layout) and section 7 (packages), and the security rules of section 8. |
+| 3: GNext presentation | Level 2, plus section 6 (layout, routes and looks) and section 7 (packages, scripts and caching), and the security rules of section 8. |
 
 A client's presentation claim is also made per feature set of cairn (section 6.11). A claim of level 3 requires the feature sets `layout` and `widgets`. Other feature sets may be claimed separately.
 
-A conformance test set will accompany the specification (open question O7).
+Within level 3, three feature sets are claimed separately: `layout` and `widgets` (section 6.11), and `animation` (section 6.17). A client claims `animation` only if it provides the whole of section 6.17. The script contract (section 7.12) and caching (section 7.13) are part of level 3, and each has its own test cases in the conformance set. A conformance test set will accompany the specification (open question O7).
 
 ---
 
@@ -1816,6 +1898,10 @@ A conformance test set will accompany the specification (open question O7).
 - **2026-12-05.** cairn is the standard library. Partial implementations declare feature sets (section 6.11).
 - **2026-12-05.** Subscriptions belong to a session, not to a player. A new session starts empty, and the welcome restores the client's state (section 4.1).
 - **2026-12-05.** Packages are cached by origin and hash, verified on every load, and never refetched at an address they already have (section 7.13).
+- **2026-12-05.** A client's state is `Player.Place`, a data package (section 4.5). Routes map places to views (section 6.18). The context stack and layout apply/clear messages are removed.
+- **2026-12-05.** A look is chosen by the player, may be suggested by the game, and falls back to the default. Other looks are theme packages (section 6.19).
+- **2026-12-05.** Viewscreen is a widget. Its detail is a subscription held while it is on screen (section 6.18).
+- **2026-12-05.** Uploads follow the file-sharing model: the server decides and the client asks (section 7.14).
 - **2026-12-05.** Script entries use only the standard language and the core API (section 7.12). cairn is optional and never required by an entry.
 - **2026-12-05.** Animation is declared in the layout (`<transition>`, `<state>`, `<animate>`) and carried out by the cairn `animation` feature set through `cairn.anim`. Packages ship no tween code. Section 6.17.
 
@@ -1977,6 +2063,25 @@ silence. A partly filled folder therefore works.
 terminal client MAY ring the bell (`BEL`, 0x07) for an event marked as needing
 attention, if the player has enabled it. It MUST NOT print sound messages as text.
 
+**Sound map file.** A package that supplies sounds names them in `sounds/map.xml`:
+
+```xml
+<sounds format="1">
+  <event name="alert.red"     file="sounds/red-alert.ogg" priority="8" volume="0.8"/>
+  <event name="weapon.phaser" file="sounds/phaser.wav"    priority="5"/>
+  <event name="ui.select"     file="sounds/click.ogg"     on_stop="ui.release"/>
+</sounds>
+```
+
+- `name` is an event of the core vocabulary above, or an event in the package's own
+  namespace (section 4.3).
+- `file` is a path inside the package. The file is Ogg or WAV, and the limits above apply.
+- `priority` and `volume` are optional. Without them the event's default applies.
+- `on_stop` names the event whose sound plays when this one fades out.
+- A file that is missing or fails to decode is reported under section 7.11. The event then
+  falls back to the sound set's recipe, then to the terminal bell, then to silence.
+- The player's own local sound folder is never referenced here (section 14.3).
+
 **Client.Media compatibility.** A client that plays `Client.Media` SHOULD route
 that playback through the same master volume and mute. `Client.Media` is not
 subject to the category and event rules above.
@@ -2003,6 +2108,7 @@ repository, and GMCP+ takes lessons from them, not their wire names.
 | `GNext.Event` | server to client | 4.3 |
 | `GNext.Cmd`, `GNext.Cmd.Reply` | both | 5.1 |
 | `GNext.Package.Offer`, `GNext.Package.State` | both | 7.9 |
+| `GNext.Package.Upload`, `GNext.Package.Upload.Slot`, `GNext.Package.Upload.Deny`, `GNext.Package.Upload.Chunk` | both | 7.14 |
 | `GNext.Frame.Support`, `GNext.Frame.Open`, `GNext.Frame.Close` | both | 6.9 |
 | `GNext.Frame.Terminal`, `GNext.Frame.Image` | server to client | 6.9 |
 | `GNext.Frame.Opened`, `GNext.Frame.Closed`, `GNext.Frame.Resized` | client to server | 6.9 |
@@ -2033,6 +2139,22 @@ GMCP+ changes these:
 - The archive is `.gnpk` (`.wpk` is accepted as an alias), with `package.xml` as the first entry.
 - Game-specific widgets and content packages are not part of the core vocabulary.
 
+**Mapping from CMCP.** The table gives where each CMCP concept now lives.
+
+| CMCP 0.2 | GMCP+ |
+|---|---|
+| `Cobra.Console` (ship, console, screen name) | A place of kind `console` in `Player.Place` (section 4.5). |
+| `Cobra.Console` subscriptions and commands | The views' `reads` (section 6.18), and the verbs the player may type. |
+| `Cobra.Context` (rooms, away teams, docking, missions) | Places of the game's own kinds (section 4.5). |
+| `Cobra.Context.Close` | None. Hiding is local, and the game ends a place by changing `places`. |
+| Layout pack, screen definition | A package view (section 7.3), routed from a place (section 6.18). |
+| Theme pack | A theme package (section 6.19). |
+| Theme chosen on the client, server suggests | The `look` setting and the `theme` suggestion (section 6.19). |
+| `Cobra.Event` | `GNext.Event` (section 4.3). |
+| Sound pack and era map | `GNext.Sound` and the sound map (section 14.3). |
+| `Cobra.Welcome.assets` | `GNext.Core.Welcome.assets` (section 3.2). |
+| `CobraFiles` upload | `GNext.Package.Upload` (section 7.14). |
+
 ## Appendix C. Lineage and sources
 
 - **GMCP**, from its origins in ATCP and ATCP2 through to GMCP. See
@@ -2062,6 +2184,16 @@ GMCP+ changes these:
 | `abi_mismatch` | `GNext.Support.Report` | A library binds to a host ABI the client does not implement. |
 | `not_implemented` | `GNext.Support.Report` | Something the client does not implement. |
 | `refused`, `running`, `failed` | `GNext.Package.State` | The outcome for a package. |
+| `missing_function` | `GNext.Support.Report` | A layout names a function the entry does not export (section 7.12). |
+| `unknown_easing` | `GNext.Support.Report` | An easing outside the version-1 vocabulary (section 6.17). |
+| `unsupported_property` | `GNext.Support.Report` | A transition names a property that is not animatable (section 6.17). |
+| `transition_cycle` | `GNext.Support.Report` | `after` references form a cycle (section 6.17). |
+| `limit_exceeded` | `GNext.Support.Report` | A layout or callback is over a declared limit (sections 6.17 and 7.12). |
+| `unsupported_animation` | `GNext.Support.Report` | The client does not claim the `animation` feature set (section 6.17). |
+| `missing_theme` | `GNext.Support.Report` | A suggested or chosen look is not installed; the default is used (section 6.19). |
+| `script_error` | `GNext.Support.Report` | A callback raised an error; it is logged and counted (section 7.12). |
+| `callback_disabled` | `GNext.Support.Report` | A callback was disabled after three errors in ten seconds (section 7.12). |
+| `denied`, `too_large`, `not_permitted` | `GNext.Package.Upload.Deny` | The server refuses an upload (section 7.14). |
 
 ## Appendix E. Registry of event types
 
@@ -2120,6 +2252,13 @@ A client with no ANSI bit has colour tier `mono` (section 6.14).
 | Textport transition, graphical | 250 to 400 ms | Section 6.13 |
 | Textport transition, terminal | 150 to 250 ms, four steps | Section 6.13 |
 | Controls | `F3` (expand), `F4` (screen-off), rebindable | Section 6.13 |
+| Transitions and states per layout | 64 | Section 6.17 |
+| Transition duration, `ms` | 0 to 5000 | Section 6.17 |
+| `steps(n)` | `n` from 1 to 100 | Section 6.17 |
+| Callback time budget | 50 ms | Section 7.12 |
+| Timer, minimum | 50 ms | Section 7.12 |
+| Callback errors before disabling | three in ten seconds | Section 7.12 |
+| Sound map entries | no fixed limit; each file within section 14.3 | Section 14.3 |
 
 ## Appendix H. Examples
 
@@ -2133,8 +2272,8 @@ They are examples, not conformance tests (open question O7).
 - **Package.** A signed archive (`.gnpk`, or `.wpk`) with a `package.xml` manifest.
 - **Layout.** A description of what a screen looks like: frames, widgets and bindings
   (section 6.2). A layout is content.
-- **Context.** A signal that says which screen the player is on, such as a station the
-  player holds (section 4.5). A context is not content: it selects a view.
+- **Place.** Where the player is: a ship, a console, a room. The game sets places, and
+  routes turn them into views (sections 4.5 and 6.18).
 - **View.** A named layout, widget set or panel list that a package offers, with its
   requirements (section 6.12).
 - **Class.** How a client draws: `graphical`, `cell` or `text` (section 6.1).
@@ -2154,5 +2293,5 @@ They are examples, not conformance tests (open question O7).
 - **Integrity counter, `q`.** The counter that packs epoch and sequence (section 4.2.1).
 - **View.** A named unit that holds layout alternatives (section 7.3).
 - **Audience.** Who may use a layout alternative: `all` or one named client (section 6.12).
-- **Context type.** The game's name for a kind of context. The specification defines
-  none (section 4.5).
+- **Place kind.** The game's name for a kind of place. The specification defines none
+  (section 4.5).
