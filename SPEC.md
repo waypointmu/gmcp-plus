@@ -9,11 +9,11 @@ documents. This page is the map, the shared terms, and the decisions that span t
 | **SPEC.PROTOCOL.md** | The telnet option, the handshake, data and subscriptions, places, commands, the messages a package uses, the registries | implement a client or a server |
 | **SPEC.PACKAGE.md** | Trust and security, permissions, the archive and manifest, layouts, routes, looks, animation, scripts, caching, upload, validation, sound maps | write, review or install a package |
 
-**Section numbers are shared.** A section number means the same section in whichever
-document defines it. Sections 2, 3, 4, 5, 9 and 14 (except the sound map), and Appendices A,
-D, E and F, are in SPEC.PROTOCOL.md. Sections 6, 7 and 8 and the sound map (7.16) are in
-SPEC.PACKAGE.md. Sections 1, 10, 11, 12 and 13, the decisions, and Appendices B, C, G, H and
-I are in this document.
+**Numbering.** Each document numbers its own sections: I for this document, II for
+SPEC.PROTOCOL.md, and III for SPEC.PACKAGE.md. A reference such as III.6.17 is in
+SPEC.PACKAGE.md. Appendices are lettered, and each belongs to the document that defines it.
+Appendices B, C, G, H and I are in this document. Appendices A, D, E and F are in
+SPEC.PROTOCOL.md.
 
 **Shared terms.**
 
@@ -24,16 +24,16 @@ I are in this document.
 - **Reach.** The part of the client a package may touch: `World` (its own world), `Client`
   (other worlds and the client's own UI) or `Outside` (the network, files outside its
   folder, processes). A world package never requests `Client` reach.
-- **Permission.** A named capability a package declares in its manifest (section 8.3).
+- **Permission.** A named capability a package declares in its manifest (section III.8.3).
 
 **Scope of this specification.** GMCP+ defines the wire and the world package. It does not
 define global packages or the client's own extension model. Those belong to the client that
-runs them, and the package format of section 7 is the same for both, with `scope` telling
+runs them, and the package format of section III.7 is the same for both, with `scope` telling
 them apart.
 
 ---
 
-## 1. Scope and goals
+## I.1 Scope and goals
 
 GMCP+ is a superset of GMCP. It keeps the GMCP wire exactly as GMCP defines it,
 and adds, on top of it:
@@ -49,21 +49,21 @@ and adds, on top of it:
 GMCP+ does not replace GMCP, does not redefine any GMCP package, and does not
 require any particular client library or scripting API.
 
-### 1.1 Non-goals
+### I.1.1 Non-goals
 
 - GMCP+ does not define how a client draws a layout. A library does that. A
   conforming client may draw a layout with any library or none. What GMCP+ does
   define is how a package declares the library it needs, how a client checks it at
-  install time, and how a client reports what it cannot draw (sections 6.10 and 7.10).
+  install time, and how a client reports what it cannot draw (sections III.6.10 and III.7.10).
 - GMCP+ does not define a scripting API. Packages get whatever API their
-  client offers, within the limits of section 7.
+  client offers, within the limits of section III.7.
 - GMCP+ does not add a new Telnet option. It runs on option 201.
 - GMCP+ does not define a client's host ABI. That interface belongs to each client. A
-  library binds to it, and the resolution rules in section 7.10 use only its version.
+  library binds to it, and the resolution rules in section III.7.10 use only its version.
 - GMCP+ does not define the content of game packages such as `Char.Vitals`;
-  those are defined by their own specifications (section 2.4).
+  those are defined by their own specifications (section II.2.4).
 
-### 1.2 Design principles
+### I.1.2 Design principles
 
 1. **Additive.** A GMCP-only client sees nothing new. A GNext client only uses
    what both sides advertise.
@@ -74,24 +74,24 @@ require any particular client library or scripting API.
 
 ---
 
-## 10. Conformance
+## I.10 Conformance
 
 There are four levels. A client states which it meets.
 
 | Level | Requires |
 |---|---|
-| 0: GMCP | Section 2. |
-| 1: GNext core | Level 0, plus section 3 (handshake) and section 4 (subscriptions and events). |
-| 2: GNext commands | Level 1, plus section 5 (commands). |
-| 3: GNext presentation | Level 2, plus section 6 (layout, routes and looks) and section 7 (packages, scripts and caching), and the security rules of section 8. |
+| 0: GMCP | Section II.2. |
+| 1: GNext core | Level 0, plus section II.3 (handshake) and section II.4 (subscriptions and events). |
+| 2: GNext commands | Level 1, plus section II.5 (commands). |
+| 3: GNext presentation | Level 2, plus section III.6 (layout, routes and looks) and section III.7 (packages, scripts and caching), and the security rules of section III.8. |
 
-A client's presentation claim is also made per feature set of cairn (section 6.11). A claim of level 3 requires the feature sets `layout` and `widgets`. Other feature sets may be claimed separately.
+A client's presentation claim is also made per feature set of cairn (section III.6.11). A claim of level 3 requires the feature sets `layout` and `widgets`. Other feature sets may be claimed separately.
 
-Within level 3, three feature sets are claimed separately: `layout` and `widgets` (section 6.11), and `animation` (section 6.17). A client claims `animation` only if it provides the whole of section 6.17. The script contract (section 7.12) and caching (section 7.13) are part of level 3, and each has its own test cases in the conformance set. A conformance test set will accompany the specification (open question O7).
+Within level 3, three feature sets are claimed separately: `layout` and `widgets` (section III.6.11), and `animation` (section III.6.17). A client claims `animation` only if it provides the whole of section III.6.17. The script contract (section III.7.12) and caching (section III.7.13) are part of level 3, and each has its own test cases in the conformance set. A conformance test set will accompany the specification (open question O7).
 
 ---
 
-## 11. Versioning and evolution
+## I.11 Versioning and evolution
 
 - **Editions.** `GNext.Core` carries the edition number. This specification is
   edition `1`.
@@ -105,16 +105,16 @@ Within level 3, three feature sets are claimed separately: `layout` and `widgets
 
 ---
 
-## 12. Open questions
+## I.12 Open questions
 
 - **O1. JSON key case.** Lowercase keys (proposed), or another form? See 2.4. Open.
-- **O2. `Client.GUI`.** Closed. The mapping is in section 9.2.
+- **O2. `Client.GUI`.** Closed. The mapping is in section II.9.2.
 - **O3. Registry format.** The package registry is separate from this specification. Its format is JSON or XML, and this is not yet decided. This specification does not define it.
 - **O4. Manifest and layout schema.** `package.xml` and layout files are XML. The XSD for both is normative and is the next deliverable. Until it is published, the examples define the grammar.
-- **O5. Core widget list.** Whether the 11 core widgets in section 6.4 are the right set for version 1.
+- **O5. Core widget list.** Whether the 11 core widgets in section III.6.4 are the right set for version 1.
 - **O6. Expression language.** Closed. Version 1 has no expression language. Data paths in `bind` and `show_if` only; computation belongs in the package's script.
 - **O7. Conformance suite.** Who maintains it, and where it lives.
-- **O8. Overlapping mudstandards packages.** `Char.Login` and `Client.Typing` are embedded (section 14). `Discord` and `Overland` are not embedded, because packages can declare what they need. `Mudstd.Frame` is adopted (section 6.9). `Webview.Open` is refused (section 8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
+- **O8. Overlapping mudstandards packages.** `Char.Login` and `Client.Typing` are embedded (section II.14). `Discord` and `Overland` are not embedded, because packages can declare what they need. `Mudstd.Frame` is adopted (section III.6.9). `Webview.Open` is refused (section III.8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
 
 ---
 
@@ -122,24 +122,24 @@ Within level 3, three feature sets are claimed separately: `layout` and `widgets
 
 - **2026-12-05.** Layouts and manifests are XML. Wire messages, the registry and package data stay JSON.
 - **2026-12-05.** Device switches and view targeting are capability-first. A client-specific switch or view is permitted only where capabilities cannot tell clients apart, and must have a capability-based fallback.
-- **2026-12-05.** Data integrity (the counter `q`, section 4.2.1) is an optional feature, `GNext.Integrity`. Plain data messages (section 4.2) are the default.
-- **2026-12-05.** cairn is the standard library. Partial implementations declare feature sets (section 6.11).
-- **2026-12-05.** Subscriptions belong to a session, not to a player. A new session starts empty, and the welcome restores the client's state (section 4.1).
-- **2026-12-05.** Packages are cached by origin and hash, verified on every load, and never refetched at an address they already have (section 7.13).
-- **2026-12-05.** Trust is a chain from an embedded root, through scoped intermediates, to attestations (`scanned`, `audited`). Attestations decide whether the player is asked, never what the sandbox allows (section 8.6).
-- **2026-12-05.** The specification is three documents: SPEC.md (the map and decisions), SPEC.PROTOCOL.md (the wire) and SPEC.PACKAGE.md (packages). Section numbers are shared.
+- **2026-12-05.** Data integrity (the counter `q`, section II.4.2.1) is an optional feature, `GNext.Integrity`. Plain data messages (section II.4.2) are the default.
+- **2026-12-05.** cairn is the standard library. Partial implementations declare feature sets (section III.6.11).
+- **2026-12-05.** Subscriptions belong to a session, not to a player. A new session starts empty, and the welcome restores the client's state (section II.4.1).
+- **2026-12-05.** Packages are cached by origin and hash, verified on every load, and never refetched at an address they already have (section III.7.13).
+- **2026-12-05.** Trust is a chain from an embedded root, through scoped intermediates, to attestations (`scanned`, `audited`). Attestations decide whether the player is asked, never what the sandbox allows (section III.8.6).
+- **2026-12-05.** The specification is three documents: SPEC.md (the map and decisions), SPEC.PROTOCOL.md (the wire) and SPEC.PACKAGE.md (packages). Sections carry their document's prefix.
 - **2026-12-05.** Package scope is `world` or `global`. GMCP+ defines world packages. Global packages use the same format, and a client defines their reach.
 - **2026-12-05.** Permissions are declared in the manifest and requested from the host at install, as an app store does. How well a host enforces them is the host's responsibility, and the format does not depend on it.
 - **2026-12-05.** Trust and security come first in SPEC.PACKAGE.md. For now the owners hold the root key and sign everything directly.
 - **2026-12-05.** A client that does not claim `sandbox` runs only scanned code by default. This is a security setting the player can change on the client.
-- **2026-12-05.** A client's state is `Player.Place`, a data package (section 4.5). Routes map places to views (section 6.18). The context stack and layout apply/clear messages are removed.
-- **2026-12-05.** A look is chosen by the player, may be suggested by the game, and falls back to the default. Other looks are theme packages (section 6.19).
-- **2026-12-05.** Viewscreen is a widget. Its detail is a subscription held while it is on screen (section 6.18).
-- **2026-12-05.** Uploads follow the file-sharing model: the server decides and the client asks (section 7.14).
-- **2026-12-05.** Script entries use only the standard language and the core API (section 7.12). cairn is optional and never required by an entry.
-- **2026-12-05.** Animation is declared in the layout (`<transition>`, `<state>`, `<animate>`) and carried out by the cairn `animation` feature set through `cairn.anim`. Packages ship no tween code. Section 6.17.
+- **2026-12-05.** A client's state is `Player.Place`, a data package (section II.4.5). Routes map places to views (section III.6.18). The context stack and layout apply/clear messages are removed.
+- **2026-12-05.** A look is chosen by the player, may be suggested by the game, and falls back to the default. Other looks are theme packages (section III.6.19).
+- **2026-12-05.** Viewscreen is a widget. Its detail is a subscription held while it is on screen (section III.6.18).
+- **2026-12-05.** Uploads follow the file-sharing model: the server decides and the client asks (section III.7.14).
+- **2026-12-05.** Script entries use only the standard language and the core API (section III.7.12). cairn is optional and never required by an entry.
+- **2026-12-05.** Animation is declared in the layout (`<transition>`, `<state>`, `<animate>`) and carried out by the cairn `animation` feature set through `cairn.anim`. Packages ship no tween code. Section III.6.17.
 
-## 13. Internal precursors
+## I.13 Internal precursors
 
 CMCP 0.2 and 0.3 were internal design work. They were never deployed, and they
 are not external references. Their design documents are kept in the WaypointMU
@@ -150,7 +150,7 @@ repository, and GMCP+ takes lessons from them, not their wire names.
 ## Appendix B. Relationship to the CMCP precursor
 
 GMCP+ takes the following from CMCP 0.2 and 0.3, the internal precursor
-protocols (section 13):
+protocols (section I.13):
 
 - The package-name rule (2.2), the framing rules (2.2), and the IAC rules.
 - The data envelope, merge patches, and sequence rules (4.2).
@@ -173,17 +173,17 @@ GMCP+ changes these:
 
 | CMCP 0.2 | GMCP+ |
 |---|---|
-| `Cobra.Console` (ship, console, screen name) | A place of kind `console` in `Player.Place` (section 4.5). |
-| `Cobra.Console` subscriptions and commands | The views' `reads` (section 6.18), and the verbs the player may type. |
-| `Cobra.Context` (rooms, away teams, docking, missions) | Places of the game's own kinds (section 4.5). |
+| `Cobra.Console` (ship, console, screen name) | A place of kind `console` in `Player.Place` (section II.4.5). |
+| `Cobra.Console` subscriptions and commands | The views' `reads` (section III.6.18), and the verbs the player may type. |
+| `Cobra.Context` (rooms, away teams, docking, missions) | Places of the game's own kinds (section II.4.5). |
 | `Cobra.Context.Close` | None. Hiding is local, and the game ends a place by changing `places`. |
-| Layout pack, screen definition | A package view (section 7.3), routed from a place (section 6.18). |
-| Theme pack | A theme package (section 6.19). |
-| Theme chosen on the client, server suggests | The `look` setting and the `theme` suggestion (section 6.19). |
-| `Cobra.Event` | `GNext.Event` (section 4.3). |
-| Sound pack and era map | `GNext.Sound` and the sound map (section 14.3). |
-| `Cobra.Welcome.assets` | `GNext.Core.Welcome.assets` (section 3.2). |
-| `CobraFiles` upload | `GNext.Package.Upload` (section 7.14). |
+| Layout pack, screen definition | A package view (section III.7.3), routed from a place (section III.6.18). |
+| Theme pack | A theme package (section III.6.19). |
+| Theme chosen on the client, server suggests | The `look` setting and the `theme` suggestion (section III.6.19). |
+| `Cobra.Event` | `GNext.Event` (section II.4.3). |
+| Sound pack and era map | `GNext.Sound` and the sound map (section II.14.3). |
+| `Cobra.Welcome.assets` | `GNext.Core.Welcome.assets` (section II.3.2). |
+| `CobraFiles` upload | `GNext.Package.Upload` (section III.7.14). |
 
 ## Appendix C. Lineage and sources
 
@@ -191,40 +191,40 @@ GMCP+ changes these:
   [references/README.md](references/README.md).
 - **mudstandards.org**, the GMCP package index and the Core page. Used for the
   `Core` rules and the key-case question (O1).
-- **Mudlet's packages**: `Client.GUI` is a candidate alias (section 9.2). `Client.Media` is kept as Mudlet's file-playback model.
+- **Mudlet's packages**: `Client.GUI` is a candidate alias (section II.9.2). `Client.Media` is kept as Mudlet's file-playback model.
 
 ## Appendix G. Limits
 
 | Limit | Value | Where |
 |---|---|---|
-| Body size, default | 16 384 bytes | Section 2.2 |
-| Body size, announced maximum | 4 096 to 1 048 576 bytes | Section 3.2 |
-| Subscription update interval (`rate_ms`) | 100 to 60 000 ms | Section 4.1 |
-| Epoch (`q`) | below 2^21 | Section 4.2.1 |
-| Sequence within an epoch | 1 to 2^32 - 1 | Section 4.2.1 |
-| Resyncs per package | one per second | Section 4.2 |
-| Package archive | 4 MiB, or lower if the server says | Section 7.2 |
-| Unpacked package total | 16 MiB, ratio at most 20 | Section 7.2 |
-| Zstd window | 8 MiB | Section 7.2 |
-| Files per package | 512 | Section 7.2 |
-| One script module | 2 MiB | Section 7.2 |
-| Running packages per connection | 8 | Section 7.2 |
-| Inline package delivery | 128 KiB | Section 7.9 |
-| Sound voices | at least 16 | Section 14.3 |
-| Sound messages | a client MAY drop more than 20 a second | Section 14.3 |
-| Typing repeat and idle | 10 seconds by default | Section 14.2 |
-| Textport width, side layout | 60 to 120 columns, default 80 | Section 6.13 |
-| Textport expanded | at least 80% of the height or width | Section 6.13 |
-| Textport transition, graphical | 250 to 400 ms | Section 6.13 |
-| Textport transition, terminal | 150 to 250 ms, four steps | Section 6.13 |
-| Controls | `F3` (expand), `F4` (screen-off), rebindable | Section 6.13 |
-| Transitions and states per layout | 64 | Section 6.17 |
-| Transition duration, `ms` | 0 to 5000 | Section 6.17 |
-| `steps(n)` | `n` from 1 to 100 | Section 6.17 |
-| Callback time budget | 50 ms | Section 7.12 |
-| Timer, minimum | 50 ms | Section 7.12 |
-| Callback errors before disabling | three in ten seconds | Section 7.12 |
-| Sound map entries | no fixed limit; each file within section 14.3 | Section 14.3 |
+| Body size, default | 16 384 bytes | Section II.2.2 |
+| Body size, announced maximum | 4 096 to 1 048 576 bytes | Section II.3.2 |
+| Subscription update interval (`rate_ms`) | 100 to 60 000 ms | Section II.4.1 |
+| Epoch (`q`) | below 2^21 | Section II.4.2.1 |
+| Sequence within an epoch | 1 to 2^32 - 1 | Section II.4.2.1 |
+| Resyncs per package | one per second | Section II.4.2 |
+| Package archive | 4 MiB, or lower if the server says | Section III.7.2 |
+| Unpacked package total | 16 MiB, ratio at most 20 | Section III.7.2 |
+| Zstd window | 8 MiB | Section III.7.2 |
+| Files per package | 512 | Section III.7.2 |
+| One script module | 2 MiB | Section III.7.2 |
+| Running packages per connection | 8 | Section III.7.2 |
+| Inline package delivery | 128 KiB | Section III.7.9 |
+| Sound voices | at least 16 | Section II.14.3 |
+| Sound messages | a client MAY drop more than 20 a second | Section II.14.3 |
+| Typing repeat and idle | 10 seconds by default | Section II.14.2 |
+| Textport width, side layout | 60 to 120 columns, default 80 | Section III.6.13 |
+| Textport expanded | at least 80% of the height or width | Section III.6.13 |
+| Textport transition, graphical | 250 to 400 ms | Section III.6.13 |
+| Textport transition, terminal | 150 to 250 ms, four steps | Section III.6.13 |
+| Controls | `F3` (expand), `F4` (screen-off), rebindable | Section III.6.13 |
+| Transitions and states per layout | 64 | Section III.6.17 |
+| Transition duration, `ms` | 0 to 5000 | Section III.6.17 |
+| `steps(n)` | `n` from 1 to 100 | Section III.6.17 |
+| Callback time budget | 50 ms | Section III.7.12 |
+| Timer, minimum | 50 ms | Section III.7.12 |
+| Callback errors before disabling | three in ten seconds | Section III.7.12 |
+| Sound map entries | no fixed limit; each file within section II.14.3 | Section II.14.3 |
 
 ## Appendix H. Examples
 
@@ -237,27 +237,27 @@ They are examples, not conformance tests (open question O7).
 
 - **Package.** A signed archive (`.gnpk`, or `.wpk`) with a `package.xml` manifest.
 - **Layout.** A description of what a screen looks like: frames, widgets and bindings
-  (section 6.2). A layout is content.
+  (section III.6.2). A layout is content.
 - **Place.** Where the player is: a ship, a console, a room. The game sets places, and
-  routes turn them into views (sections 4.5 and 6.18).
+  routes turn them into views (sections II.4.5 and III.6.18).
 - **View.** A named layout, widget set or panel list that a package offers, with its
-  requirements (section 6.12).
-- **Class.** How a client draws: `graphical`, `cell` or `text` (section 6.1).
-- **Colour tier.** `mono`, `ansi16`, `ansi256` or `truecolor` (section 6.14).
+  requirements (section III.6.12).
+- **Class.** How a client draws: `graphical`, `cell` or `text` (section III.6.1).
+- **Colour tier.** `mono`, `ansi16`, `ansi256` or `truecolor` (section III.6.14).
 - **Feature set.** A named part of cairn that a client declares, such as `layout` or
-  `widgets` (section 6.11).
+  `widgets` (section III.6.11).
 - **Entry point.** A script file in a package, in one language, with the libraries it
-  needs (section 7.4).
-- **Library.** A package that provides a standard library, such as cairn (section 7.10).
+  needs (section III.7.4).
+- **Library.** A package that provides a standard library, such as cairn (section III.7.10).
 - **Host ABI.** A client's own interface for libraries. It is outside this specification
-  (section 1.1).
-- **Fallback.** What a widget or view becomes when a client cannot draw it (sections 6.5
+  (section I.1.1).
+- **Fallback.** What a widget or view becomes when a client cannot draw it (sections III.6.5
   and 6.14).
 - **Floor.** The view that needs no class and no colour tier, which every package offers
-  with a richer view (section 6.14).
-- **Textport.** The game's text pane. Always drawn (section 6.13).
-- **Integrity counter, `q`.** The counter that packs epoch and sequence (section 4.2.1).
-- **View.** A named unit that holds layout alternatives (section 7.3).
-- **Audience.** Who may use a layout alternative: `all` or one named client (section 6.12).
+  with a richer view (section III.6.14).
+- **Textport.** The game's text pane. Always drawn (section III.6.13).
+- **Integrity counter, `q`.** The counter that packs epoch and sequence (section II.4.2.1).
+- **View.** A named unit that holds layout alternatives (section III.7.3).
+- **Audience.** Who may use a layout alternative: `all` or one named client (section III.6.12).
 - **Place kind.** The game's name for a kind of place. The specification defines none
-  (section 4.5).
+  (section II.4.5).
