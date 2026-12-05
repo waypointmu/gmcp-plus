@@ -938,8 +938,14 @@ exceeded:
     <feature>GNext.Subscribe</feature>
   </requires>
   <entries>
-    <entry lang="js" file="main.js" priority="1"/>
-    <entry lang="lua" file="main.lua" priority="2"/>
+    <entry lang="js" file="main.js" priority="1">
+      <library id="cairn" version="^1.0"/>
+    </entry>
+    <entry lang="lua" file="main.lua" priority="2">
+      <library id="cairn" version="^1.0" optional="true">
+        <feature name="panels" version="1" optional="true"/>
+      </library>
+    </entry>
   </entries>
   <subscribe pkg="Char.Vitals"/>
   <views>
@@ -960,7 +966,7 @@ exceeded:
 | `package` `id`, `version`, `format` | Identity. `id` matches `[a-z0-9][a-z0-9._-]{0,63}`. `version` is semver. `format` is `1`. |
 | `title` | Display name. |
 | `publisher` | Optional. Name and signing key. |
-| `requires` | The GNext edition and API version needed, the features that MUST be present, and the libraries the package needs (`<library>`, section 7.10). |
+| `requires` | The GNext edition and API version needed, and the features that MUST be present for the whole package. Libraries are declared by each entry point (section 7.4), not here. |
 | `entries` | The script entry points, in order of preference, each with `lang`, `file`, `requires` and `priority` (section 7.4). |
 | `subscribe` | Data packages the package needs while it runs. |
 | `views` | The views the package offers: each with an `id`, a `kind` (`layout`, `widgets` or `panels`), a `file`, an `audience` (`all` or `client`), `requires` (feature sets and classes), and `for` when the audience is a client (section 6.12). |
@@ -992,18 +998,25 @@ clients it is for.
 | `requires` | Tokens, as in section 6.14: classes, colour tiers and feature sets. Optional; no tokens means any client. |
 | `priority` | The order of preference. Lower runs first. Ties are broken by document order. |
 
+An entry may declare the libraries it needs, as `<library>` children (section 7.10).
+Those requirements belong to that entry only. A client that runs a different entry
+does not need to meet them.
+
 **Choosing an entry (normative).**
 
 1. A client keeps the entries whose `lang` it can run and whose `requires` it meets.
-2. From those, it takes the entry with the lowest `priority`.
-3. It verifies that entry under section 7.7, and runs it.
+2. From those, it keeps the entries whose `<library>` requirements it can resolve
+   (section 7.10). An entry with no `<library>` children always passes this step.
+3. From those, it takes the entry with the lowest `priority`.
+4. It verifies that entry under section 7.7, and runs it.
 
 **Exactly one entry runs.** A package runs one entry. The client does not run the
 other entries. This replaces the earlier rule that a package with both languages
 ran both entries.
 
-**No entry matches.** The package still runs its layouts, which need no code. The
-client reports that the code was not run (section 7.11, reason `not_implemented`).
+**No entry matches.** The package still runs its layouts, which need no code, unless
+the layouts themselves need a library, and then the package is refused. The client
+reports that the code was not run (section 7.11, reason `not_implemented`).
 
 **Shared modules.** Modules that more than one entry imports are part of the package
 and are verified with it (section 7.7). An entry imports a module by its relative
@@ -1067,24 +1080,26 @@ A server offers packages with `GNext.Package.Offer`:
 
 ### 7.10 Library requirements and resolution
 
-A package declares the libraries it needs in `package.xml`:
+An entry point declares the libraries it needs, as `<library>` children of its
+`<entry>` (section 7.4). A package's requirements are the sum of its entries'
+requirements. A client resolves only the entry it runs.
 
 ```xml
-<requires edition="1" api="1">
-  <feature>GNext.Layout</feature>
-  <library id="cairn" lang="js" version="^1.0"/>
-  <library id="cairn" lang="lua" version="^1.0" optional="true">
+<entry lang="js" file="main.js" priority="1">
+  <library id="cairn" version="^1.0"/>
+</entry>
+<entry lang="lua" file="main.lua" priority="2">
+  <library id="cairn" version="^1.0" optional="true">
     <feature name="panels" version="1" optional="true"/>
   </library>
-</requires>
+</entry>
 ```
 
 | Attribute | Meaning |
 |---|---|
 | `id` | The library's identifier, for example `cairn`. |
-| `lang` | `lua` or `js`. The language of the entry point that uses the library. |
 | `version` | A semver range. Caret notation is the usual form: `^1.0` means at least 1.0.0 and below 2.0.0. Before 1.0, a caret locks the minor version: `^0.2` means at least 0.2.0 and below 0.3.0. An open lower bound is written `&gt;=2.1`, since `>` is legal in an XML attribute, and `<` is written `&lt;`. |
-| `optional` | `true`: the package still loads without the library, using its fallbacks. |
+| `optional` | `true`: the entry still runs without the library, using its fallbacks. |
 | `feature` | Optional child elements naming feature sets the package needs from the library (section 6.11), with a `version` and an `optional` flag of their own. |
 
 **A library package** is an ordinary `.gnpk` archive whose `package.xml` has
@@ -1115,9 +1130,11 @@ ABI version it was built against.
    library package is verified, pinned and signed under section 7.6.
 3. If the only matching library declares a host ABI the client does not implement,
    the client MUST NOT load it. It reports the library as `abi_mismatch`.
-4. If no library meets the requirement, the client MUST refuse the package with
-   `GNext.Package.State {state: "refused", reason: "missing_library"}`, unless the
-   library is `optional`. An optional library that is missing is not an error.
+4. If no library meets a required (non-optional) requirement of an entry, the client
+   MUST NOT run that entry. It tries the next entry (section 7.4). If no entry can run,
+   the package is refused with `GNext.Package.State {state: "refused", reason:
+   "missing_library"}`, unless its layouts need no code. An optional library that is
+   missing is not an error.
 
 The client chooses the library. A package MUST NOT name a library file, a URL or a
 host ABI version. It names only the `id`, `lang`, `version` range and the feature sets
