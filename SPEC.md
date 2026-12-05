@@ -35,6 +35,8 @@ require any particular client library or scripting API.
 - GMCP+ does not define a scripting API. Packages get whatever API their
   client offers, within the limits of section 7.
 - GMCP+ does not add a new Telnet option. It runs on option 201.
+- GMCP+ does not define a client's host ABI. That interface belongs to each client. A
+  library binds to it, and the resolution rules in section 7.10 use only its version.
 - GMCP+ does not define the content of game packages such as `Char.Vitals`;
   those are defined by their own specifications (section 2.4).
 
@@ -374,6 +376,63 @@ A server uses `GNext.Event` with `type: "notice"` to tell the player something t
 client should show as a line of text. Clients MUST show notices even if they do
 not draw a layout.
 
+### 4.5 Contexts (`GNext.Context`)
+
+A **context** says which screen the player is on right now. For example, the player
+has taken a console. A **layout** says what a screen looks like. A context selects
+one of a package's views (section 6.12) for the moment. The two are separate: a
+context is a signal, and a layout is content. A client shows a layout only while a
+context names it, unless the package offers it with `audience="all"` and no context
+needs it.
+
+Contexts were found through testing of CMCP 0.2: a client that did not know which
+console the player held could not tell which screen to show.
+
+**Messages.**
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `GNext.Context {rev, op, context?, stack?}` | server to client | Changes the context stack. |
+| `GNext.Context.Close {id, reason}` | client to server | The player closed a context. |
+
+`op` is one of:
+
+- `push`: add `context` on top of the stack.
+- `pop`: remove the top context.
+- `set`: replace the whole stack with `stack`. A server sends `set` on resync.
+
+A `context` has:
+
+| Field | Meaning |
+|---|---|
+| `type` | `console`, `room`, `event` or `dock` (core types), or a type a package defines in its own namespace. |
+| `id` | The identifier of the thing the context is about (for example the console's name). |
+| `label` | Optional. The name the player sees. |
+| `view` | Optional. The id of a view the package offers for this context (section 7.3). |
+
+```json
+{"rev": 3, "op": "push", "context": {"type": "console", "id": "helm", "label": "Helm", "view": "console-immersive"}}
+{"rev": 4, "op": "pop"}
+```
+
+**Rules (normative).**
+
+1. **Counter.** `rev` starts at 1 for a connection and increases by 1 for each
+   `GNext.Context`. A client applies messages in order. A message whose `rev` is
+   not the next value is a gap: the client requests a resync with
+   `GNext.Resync {"pkg": "GNext.Context", "have": rev}`, and the server answers with
+   a `set`.
+2. **Showing a view.** The client shows the `view` of the top context, chosen as in
+   section 6.12. If there is no `view`, or no view matches, the client shows its
+   text view for the context.
+3. **Text is never replaced.** A context changes the screen, never the textport
+   (section 6.13).
+4. **Closing.** When the player closes the screen for a context, the client sends
+   `GNext.Context.Close`, and the server decides what happens. Hiding the screen
+   (screen-off, section 6.13) is local and sends nothing.
+5. **Requirements.** A client receives `GNext.Context` only if it advertised
+   `GNext.Layout` (section 3.1).
+
 ---
 
 ## 5. Commands (`GNext.Cmd`)
@@ -482,8 +541,19 @@ The XML rules are:
 | `<on event="click" cmd="verb" args='{...}'/>` | An action child (section 6.6). |
 | `<when>` and `<variant>` | Device switches (section 6.12). |
 
-A layout uses data paths and nothing else to read game state. Any computation
-belongs in the package's script (section 1.1).
+A layout reads game state in two ways only:
+
+- **A data path**, written `{@Package.Name:field}`. The client reads the value and
+  re-evaluates it when it changes. The path is the only form a layout uses for a plain
+  value.
+- **A function**, written `{fn:name}`. The name refers to a function the package's
+  script defines (section 7.4). The client calls it with the current data, and uses the
+  value it returns. A function is how a layout expresses a condition or a calculation,
+  such as a colour that changes when a value is low. An attribute may name only one
+  function. A function that is missing leaves the attribute unset, and the client
+  reports it (section 7.11).
+
+A layout contains no expression language (open question O6, closed).
 
 **Every screen MUST contain exactly one `textport` node.** The textport is the
 player's own text pane, and a client MUST draw it on every screen.
@@ -1046,6 +1116,12 @@ A package with one layout that every class may draw MUST mark that view
   rotation signed by the old key applies silently.
 - An unsigned package is trusted by its hash pin only.
 
+**Publisher keys.** A publisher's signing key is written in `package.xml`
+(`publisher key="ed25519:..."`). The publisher makes that key available at a location of
+its own choosing, such as its own site. The specification does not define a central
+key registry. A registry, if one exists, is a separate document (open question O3).
+A client pins the first key it sees for each game origin and package id, as above.
+
 ### 7.7 Verification
 
 A client MUST verify, in order: the hash, the size, the signature if present, the
@@ -1230,12 +1306,52 @@ send any `GNext.*` message to a client that did not advertise it.
 
 ### 9.2 Packages from other lineages
 
-A client MAY accept some Mudlet `Client.*` packages as aliases:
+A client MAY accept the Mudlet `Client.*` packages below as aliases. Each alias keeps
+the meaning Mudlet gives it, and each is described here so an implementer does not need
+Mudlet's own documentation.
 
-| Package | Alias behaviour | Status |
-|---|---|---|
-| `Client.GUI` | Treated as a package offer: the URL is fetched and the package follows section 7, with a notice to the player. | *Open (O2)*: confirm the mapping after reading Mudlet's manual. |
-| `Client.Media` | Kept as Mudlet's file-playback model: the server names a file and the client plays it. Separate from `GNext.Sound` (section 14.3). | Kept. Its specification is Mudlet's, cited in the references. |
+**`Client.GUI`.** The server sends `Client.GUI {"version": 1, "url": "https://..."}`
+after login. The client treats it as an offer to install a package:
+
+1. The client fetches the URL under the rules of section 7.9 (`https`, and the game's
+   origin unless the player allows another host).
+2. If the archive is a `.gnpk` or `.wpk` package, it follows section 7: verification,
+   pinning, and the player's consent.
+3. If the archive is a Mudlet `.mpackage`, the client handles it under its own Mudlet
+   compatibility path. That path is outside this specification.
+4. The `version` value is informational. The package's own version, in `package.xml`,
+   governs pinning.
+5. The client MUST ask the player before it fetches an offer, once per origin.
+
+**`Client.Media`.** Media files played by URL, as in Mudlet's standard. The messages
+are:
+
+| Message | Meaning |
+|---|---|
+| `Client.Media.Default {"url": "https://.../"}` | The base URL for media files. The URL ends in `/`. |
+| `Client.Media.Load {"name": "file.mp3", "url"?: "https://.../"}` | Cache a file. `name` may include a folder, such as `weather/lightning.mp3`. |
+| `Client.Media.Play {...}` | Play a file. See the fields below. |
+
+`Client.Media.Play` fields:
+
+| Field | Meaning |
+|---|---|
+| `name` | Required. The file name. |
+| `url` | The base URL, if not set by `Client.Media.Default` or `Load`. |
+| `type` | `sound` (default), `music` or `video`. |
+| `tag` | A category, such as `environment`. |
+| `volume` | 1 to 100, default 50. Relative to the player's own volume. |
+| `fadein`, `fadeout` | Milliseconds. |
+| `start`, `finish` | Milliseconds. The part of the file to play. |
+| `loops` | How many times to play. |
+| `priority` | The order in which media plays when several are requested. |
+| `continue` | Whether a new file continues the previous one. |
+| `key` | A handle, used to stop or replace the playing media. |
+| `caption` | Text to show the player. |
+
+`Client.Media` is separate from `GNext.Sound` (section 14.3). It is not subject to the
+category and event rules, but a client SHOULD route it through the master volume and
+mute, as section 14.3 says.
 
 Each alias is documented here with its source before it is implemented.
 
@@ -1280,7 +1396,7 @@ A conformance test set will accompany the specification (open question O7).
 ## 12. Open questions
 
 - **O1. JSON key case.** Lowercase keys (proposed), or another form? See 2.4. Open.
-- **O2. `Client.GUI`.** Exact mapping to a package offer. Needs Mudlet's own manual.
+- **O2. `Client.GUI`.** Closed. The mapping is in section 9.2.
 - **O3. Registry format.** The package registry is separate from this specification. Its format is JSON or XML, and this is not yet decided. This specification does not define it.
 - **O4. Manifest and layout schema.** `package.xml` and layout files are XML. The XSD for both is normative and is the next deliverable. Until it is published, the examples define the grammar.
 - **O5. Core widget list.** Whether the 11 core widgets in section 6.4 are the right set for version 1.
@@ -1461,6 +1577,14 @@ subject to the category and event rules above.
 
 ---
 
+## 13. Internal precursors
+
+CMCP 0.2 and 0.3 were internal design work. They were never deployed, and they
+are not external references. Their design documents are kept in the WaypointMU
+repository, and GMCP+ takes lessons from them, not their wire names.
+
+---
+
 ## Appendix A. Message catalogue
 
 | Message | Direction | Section |
@@ -1510,9 +1634,3 @@ GMCP+ changes these:
 - **mudstandards.org**, the GMCP package index and the Core page. Used for the
   `Core` rules and the key-case question (O1).
 - **Mudlet's packages**: `Client.GUI` is a candidate alias (section 9.2). `Client.Media` is kept as Mudlet's file-playback model.
-
-## 13. Internal precursors
-
-CMCP 0.2 and 0.3 were internal design work. They were never deployed, and they
-are not external references. Their design documents are kept in the WaypointMU
-repository, and GMCP+ takes lessons from them, not their wire names.
