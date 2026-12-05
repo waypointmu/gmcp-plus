@@ -1,22 +1,45 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The immersive LCARS bridge (section 6.2). Anchors are groups of art/bridge-frame.svg. -->
+<!-- The immersive LCARS bridge (section 6.2). Every anchor is the id of an element of
+     art/bridge-frame.svg, generated from the CMCP LCARS scene by tools/ops-to-svg.py. The
+     LOG control (logbtn) and the textport's expansion belong to the client (section 6.13). -->
 <layout format="1" id="bridge-gui" version="1.0.0">
   <art src="art/bridge-frame.svg"/>
-  <animate ref="alert-edge" effect="pulse" when="{fn:onAlert}" period="1000"/>
+  <animate ref="alert_edge" effect="pulse" when="{fn:onAlert}" period="1000"/>
   <animate ref="alert-pill" effect="pulse" when="{fn:onAlert}" period="1000"/>
-  <animate ref="content-area" effect="flicker" when="{fn:hitNow}" period="400"/>
+  <animate ref="vs" effect="flicker" when="{fn:hitNow}" period="400"/>
   <screen id="bridge" title="Bridge">
-    <label anchor="segt0" text="{fn:shipText}"/>
-    <label anchor="segt2" text="{fn:stardateText}"/>
-    <label anchor="segb0" text="{fn:statusText}"/>
-    <label anchor="alert-pill" text="{fn:alertText}"/>
-    <button anchor="nav0" label="SENSORS" cmd="view.show" args='{"view":"sensors"}'/>
-    <button anchor="nav1" label="POWER" cmd="view.show" args='{"view":"power"}'/>
-    <button anchor="nav2" label="TACTICAL" cmd="view.show" args='{"view":"tactical"}'/>
-    <button anchor="nav3" label="DAMAGE" cmd="view.show" args='{"view":"damage"}'/>
-    <button anchor="nav4" label="OPS" cmd="view.show" args='{"view":"operations"}'/>
-    <viewscreen id="view" anchor="content-area" scene="main"
-                contacts="{@Space.Contacts:contacts}" heading="{@Space.Nav:heading}"/>
-    <textport id="text" anchor="text-area"/>
+    <label anchor="h1" text="{fn:shipName}"/>
+    <label anchor="h2" text="{fn:shipRegistry}"/>
+    <label anchor="h3" text="{fn:shipLocation}"/>
+    <label anchor="h4" text="{fn:stardate}"/>
+    <label anchor="h5" text="{fn:mode}"/>
+    <label anchor="b1" text="{fn:consoleName}"/>
+    <label anchor="b2" text="{fn:alertText}"/>
+    <label anchor="b3" text="{fn:hullCoreText}"/>
+    <label anchor="b4" text="{fn:clientName}"/>
+    <label anchor="st1" text="{fn:alertText}"/>
+    <label anchor="st2" text="{fn:coreText}"/>
+    <label anchor="st3" text="{fn:hullText}"/>
+    <button anchor="nav1" label="SENSORS" cmd="view.show" args='{"view":"sensors"}'/>
+    <button anchor="nav2" label="ENGINEER" cmd="view.show" args='{"view":"engineer"}'/>
+    <button anchor="nav3" label="TACTICAL" cmd="view.show" args='{"view":"tactical"}'/>
+    <button anchor="nav4" label="SHIP" cmd="view.show" args='{"view":"ship"}'/>
+    <button anchor="nav5" label="COMMS" cmd="view.show" args='{"view":"comms"}'/>
+    <label anchor="ct1" text="{fn:contactRow1}"/>
+    <label anchor="ct2" text="{fn:contactRow2}"/>
+    <label anchor="ct3" text="{fn:contactRow3}"/>
+    <label anchor="ct4" text="{fn:contactRow4}"/>
+    <label anchor="ct5" text="{fn:contactRow5}"/>
+    <label anchor="ct6" text="{fn:contactRow6}"/>
+    <label anchor="pv1" text="{fn:powerValue1}"/>
+    <label anchor="pv2" text="{fn:powerValue2}"/>
+    <label anchor="pv3" text="{fn:powerValue3}"/>
+    <label anchor="pv4" text="{fn:powerValue4}"/>
+    <label anchor="pv5" text="{fn:powerValue5}"/>
+    <label anchor="pv6" text="{fn:powerValue6}"/>
+    <label anchor="tgl" text="{fn:targetLockText}"/>
+    <label anchor="tgl2" text="{fn:shieldsWeaponsText}"/>
+    <viewscreen id="vs" anchor="vs" scene="main" contacts="{@Space.Contacts:contacts}" heading="{@Space.Nav:heading}"/>
+    <textport id="text" anchor="textport"/>
   </screen>
 </layout>
