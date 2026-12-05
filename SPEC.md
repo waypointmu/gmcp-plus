@@ -1112,7 +1112,9 @@ ships no tween code of its own.
 | Attribute | Meaning |
 |---|---|
 | `ref` | The node, anchored group or svg-part to animate. |
-| `on` | The trigger. For a transition: `show`, `hide`, `change` (the node's bound value changed), an action event from section 6.6, or `expand` or `shrink` for the textport. For a state: `hover`, `down`, `focus`, `selected`. Several triggers are separated by `\|`. |
+| `id` | Names the transition, so another may name it in `after`. Optional. |
+| `after` | The `id` of a transition that must finish first. Chains run in order. Optional. |
+| `on` | The trigger. For a transition: `show`, `hide`, `change` (the node's bound value changed), `event:<type>` (a `GNext.Event` of that type, section 4.3), or `expand` or `shrink` for the textport. For a state: `hover`, `down`, `focus`, `selected`. Several triggers are separated by `\|`. An `<animate>` may also take `on` and `for` (its duration in ms) for a one-shot effect. |
 | `to`, `from` | Property values, as `name:value` pairs separated by commas. `from` defaults to the current value. |
 | `ms` | Duration in milliseconds, 0 to 5000. Default 200. |
 | `ease` | An easing from the vocabulary below. Default `outCubic`. |
@@ -1124,18 +1126,26 @@ ships no tween code of its own.
 `scaleX`, `scaleY`, `rotation`, `fill`, `stroke`, `glow`. A transition that names any other
 property is refused at load and reported (section 7.11).
 
-**Easings (version 1).** The curves are defined by the cairn version, and every cairn port
-gives the same values. With `t` from 0 to 1:
+**Easings (version 1).** An easing is a name from this vocabulary. The curves are fixed by
+the cairn version, and every cairn port gives the same values:
 
-| Name | Curve |
-|---|---|
-| `linear` | `t` |
-| `inSine` / `outSine` / `inOutSine` | `1 - cos(t·π/2)` / `sin(t·π/2)` / `-(cos(π·t) - 1)/2` |
-| `inCubic` / `outCubic` / `inOutCubic` | `t³` / `1 - (1 - t)³` / `4t³` for `t < ½`, else `1 - (-2t + 2)³/2` |
-| `outBack` | `1 + c₃·(t - 1)³ + c₁·(t - 1)²`, with `c₁ = 1.70158` and `c₃ = c₁ + 1` |
-| `outBounce` | the standard four-segment bounce |
+- `linear`, and `smooth` (`t²(3 - 2t)`).
+- `in`, `out` and `inOut` each with each of: `Quad`, `Cubic`, `Quart`, `Quint`, `Sine`,
+  `Expo`, `Circ`, `Back`, `Elastic`, `Bounce`. For example `outCubic`, `inOutSine`, `outBack`.
+  `Back` overshoots, with `c₁ = 1.70158` and `c₃ = c₁ + 1`: `outBack` is
+  `1 + c₃·(t - 1)³ + c₁·(t - 1)²`. `Elastic` and `Bounce` use the standard curves.
+- `steps(n)`, with `n` a whole number from 1 to 100: `n` equal steps.
+- `cubic(x1,y1,x2,y2)`: a cubic Bézier, with each value from 0 to 1 for the two
+  control points' `x` values and any number for the `y` values.
 
-An unknown easing name is refused at load and reported. It is not replaced silently.
+The default is `outCubic`. A name outside this vocabulary, including any name from a
+later cairn version, is refused at load and reported (section 7.11). It is never replaced
+silently by another curve.
+
+**How the animation runs.** A client's renderer steps every running animation. The scripts
+start, stop and chain them through `cairn.anim`, but no script runs once per frame, and no
+script touches the renderer's clock. Times are in milliseconds in every API and in the
+layout. The renderer may convert them to its own clock internally.
 
 **Code: the `cairn.anim` calls.** The same names in JavaScript and Lua (`cairn.anim` in
 both). They are part of the `animation` feature set.
@@ -1150,9 +1160,13 @@ both). They are part of the `animation` feature set.
 | `cairn.anim.ease(name, t)` | Evaluates an easing curve for `t` from 0 to 1. |
 
 A handle has `done` (true once it has finished or been stopped) and `onDone(fn)`. The
-element methods are sugar for the calls above: `element.animate(to, opts)` in JavaScript,
-and `el:animate(to, opts)` in Lua. The four-argument form `animate(prop, to, ms, ease)`
-remains for one cairn version and is then removed.
+element methods are sugar for the calls above. A tween is `element.animate(to, opts)` in
+JavaScript, and `el:animate(to, opts)` in Lua. An effect is `element.effect(name, opts)`,
+and `el:effect(name, opts)`. The Studio's `gauge.animate("pulse", {ms: 300})` is the effect
+form. The four-argument form `animate(prop, to, ms, ease)` that cairn-js has today remains
+for one cairn version and is then removed.
+
+A handle's `onDone` and the layout's `on-finish` report the same event.
 
 **Hooks.** A layout names the functions a package's code provides:
 
@@ -1166,7 +1180,8 @@ They run in the package's sandbox like any other code-behind.
 **How cairn introduces them.**
 
 - The `animation` feature set is part of cairn. A client that claims it provides the
-  `cairn.anim` calls, the six effects, the properties and the easings above. A package
+  `cairn.anim` calls, the six effects, the properties and the whole easing vocabulary
+  above. It claims the set only if it provides all of them (section 6.11, rule 1). A package
   that uses transitions, states or effects declares `animation` in its requirements. It
   names no library.
 - A package cannot add an effect kind, an easing or an animatable property. Those come
