@@ -1005,6 +1005,8 @@ The archive's first entry MUST be `package.xml`.
 
 - Only regular files and directories are allowed. No symbolic links, hard links
   or device entries.
+- By convention, script entries live under `scripts/js/` and `scripts/lua/`. The
+  convention is for authors; the client uses the path in `package.xml`.
 - File names match `[A-Za-z0-9._/-]{1,200}`. No `..`. No leading `/`. No duplicates.
 - Any other file may sit beside them: layouts, images (PNG, WebP, GIF, SVG), CSS,
   sounds (OGG, WAV, MP3), fonts (WOFF2, TTF, OTF), and text. A package reads its
@@ -1040,10 +1042,10 @@ exceeded:
     <feature>GNext.Subscribe</feature>
   </requires>
   <entries>
-    <entry lang="js" file="main.js" priority="1">
+    <entry lang="js" file="scripts/js/main.js" priority="1">
       <library id="cairn" version="^1.0"/>
     </entry>
-    <entry lang="lua" file="main.lua" priority="2">
+    <entry lang="lua" file="scripts/lua/main.lua" priority="2">
       <library id="cairn" version="^1.0" optional="true">
         <feature name="panels" version="1" optional="true"/>
       </library>
@@ -1089,7 +1091,7 @@ clients it is for.
 <entries>
   <entry lang="js"  file="main-truecolor.js" requires="cell truecolor widgets" priority="1"/>
   <entry lang="js"  file="main.js"           requires="widgets"                priority="2"/>
-  <entry lang="lua" file="main.lua"                                            priority="3"/>
+  <entry lang="lua" file="scripts/lua/main.lua"                                            priority="3"/>
 </entries>
 ```
 
@@ -1193,10 +1195,10 @@ An entry point declares the libraries it needs, as `<library>` children of its
 requirements. A client resolves only the entry it runs.
 
 ```xml
-<entry lang="js" file="main.js" priority="1">
+<entry lang="js" file="scripts/js/main.js" priority="1">
   <library id="cairn" version="^1.0"/>
 </entry>
-<entry lang="lua" file="main.lua" priority="2">
+<entry lang="lua" file="scripts/lua/main.lua" priority="2">
   <library id="cairn" version="^1.0" optional="true">
     <feature name="panels" version="1" optional="true"/>
   </library>

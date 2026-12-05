@@ -8,10 +8,10 @@
   </requires>
   <subscribe pkg="Char.Vitals"/>
   <entries>
-    <entry lang="js" file="scripts/main.js" priority="1">
+    <entry lang="js" file="scripts/js/main.js" priority="1">
       <library id="cairn" version="^1.0"/>
     </entry>
-    <entry lang="lua" file="scripts/main.lua" priority="2">
+    <entry lang="lua" file="scripts/lua/main.lua" priority="2">
       <library id="cairn" version="^1.0" optional="true">
         <feature name="panels" version="1" optional="true"/>
       </library>
