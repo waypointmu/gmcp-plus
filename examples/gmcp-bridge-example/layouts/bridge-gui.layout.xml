@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The immersive LCARS bridge (section 6.2). Anchors are groups of art/bridge-frame.svg. -->
+<layout format="1" id="bridge-gui" version="1.0.0">
+  <art src="art/bridge-frame.svg"/>
+  <animate ref="alert-edge" effect="pulse" when="{fn:onAlert}" period="1000"/>
+  <animate ref="alert-pill" effect="pulse" when="{fn:onAlert}" period="1000"/>
+  <animate ref="content-area" effect="flicker" when="{fn:hitNow}" period="400"/>
+  <screen id="bridge" title="Bridge">
+    <label anchor="segt0" text="{fn:shipText}"/>
+    <label anchor="segt2" text="{fn:stardateText}"/>
+    <label anchor="segb0" text="{fn:statusText}"/>
+    <label anchor="alert-pill" text="{fn:alertText}"/>
+    <button anchor="nav0" label="SENSORS" cmd="view.show" args='{"view":"sensors"}'/>
+    <button anchor="nav1" label="POWER" cmd="view.show" args='{"view":"power"}'/>
+    <button anchor="nav2" label="TACTICAL" cmd="view.show" args='{"view":"tactical"}'/>
+    <button anchor="nav3" label="DAMAGE" cmd="view.show" args='{"view":"damage"}'/>
+    <button anchor="nav4" label="OPS" cmd="view.show" args='{"view":"operations"}'/>
+    <viewscreen id="view" anchor="content-area" scene="main"
+                contacts="{@Space.Contacts:contacts}" heading="{@Space.Nav:heading}"/>
+    <textport id="text" anchor="text-area"/>
+  </screen>
+</layout>

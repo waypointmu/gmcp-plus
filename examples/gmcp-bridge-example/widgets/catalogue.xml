@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widgets format="1">
+  <widget id="contacts" name="Contacts" group="sensors" default="true">
+    <table id="contacts" rows="{@Space.Contacts:contacts}" selectable="true" fallback="list"/>
+  </widget>
+  <widget id="hull" name="Hull" group="damage" default="true">
+    <bar id="hull" value="{fn:hullPct}" max="100" label="HULL"/>
+  </widget>
+  <widget id="power" name="Power" group="power" default="false">
+    <list id="power" rows="{@Space.Power:pools}" fallback="label"/>
+  </widget>
+  <widget id="alert" name="Alert" group="command" default="true">
+    <label id="alert" text="{fn:alertText}"/>
+  </widget>
+</widgets>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The floor (section 6.14): no class and no colour. Every view ends with it. -->
+<layout format="1" id="bridge-floor" version="1.0.0">
+  <screen id="bridge" title="Bridge">
+    <vbox>
+      <label id="status" text="{fn:statusText}"/>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>

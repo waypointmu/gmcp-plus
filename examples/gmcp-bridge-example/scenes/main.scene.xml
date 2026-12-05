@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The forward view for the viewscreen. The scene format is provisional (section 6.17 pending). -->
+<scene id="main" fov="60">
+  <backdrop kind="stars" seed="4711" density="0.35" color="k"/>
+  <contacts default="marker" min-px="3"/>
+  <effects>
+    <effect on="hit" kind="flicker" ms="400"/>
+  </effects>
+</scene>

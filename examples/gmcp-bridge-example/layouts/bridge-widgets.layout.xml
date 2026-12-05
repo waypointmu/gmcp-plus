@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A widget set (kind="widgets"): the catalogue widgets the player has chosen (section 6.15). -->
+<layout format="1" id="bridge-widgets" version="1.0.0">
+  <screen id="bridge" title="Bridge">
+    <use ref="*"/>
+  </screen>
+</layout>

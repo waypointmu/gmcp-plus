@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The same bridge for a terminal client. No art: the client places these nodes with its own
+     flex grid (sections 6.12 and 6.14). -->
+<layout format="1" id="bridge-tui" version="1.0.0">
+  <screen id="bridge" title="Bridge">
+    <vbox gap="1c">
+      <label id="ship" text="{fn:shipText}"/>
+      <label id="status" text="{fn:statusText}"/>
+      <list id="contacts" rows="{fn:contactRows}" selectable="true">
+        <on event="select" set="ui.cid" to="$value"/>
+      </list>
+      <label id="alert" text="{fn:alertText}"/>
+      <textport id="text"/>
+    </vbox>
+  </screen>
+</layout>
