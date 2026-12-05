@@ -2,13 +2,13 @@
 
 This document defines the wire: the telnet option, the handshake, data and subscriptions,
 places, commands, the messages a package uses, and the protocol's registries. The package
-format is in SPEC.PACKAGE.md. Its sections are numbered II, and a reference to another document carries that document's prefix (SPEC.md is I, SPEC.PACKAGE.md is III).
+format is in SPEC.3.PACKAGE.md. Its sections are numbered 2.x. A reference to another document starts with that document's number (SPEC.md is 1, SPEC.3.PACKAGE.md is 3).
 
 ---
 
-## II.2 The wire layer (GMCP, as GMCP+ reads it)
+## 2.1 The wire layer (GMCP, as GMCP+ reads it)
 
-### II.2.1 Negotiation
+### 2.1.1 Negotiation
 
 GMCP runs as Telnet option 201 (`0xC9`), negotiated like any other option.
 
@@ -21,13 +21,13 @@ Client -> IAC DO   201       ff fd c9    "Send it."
   and has not since seen `IAC DONT 201` or `IAC WONT 201`.
 - A client that implements GMCP MUST answer `IAC DO 201` to `IAC WILL 201`.
 - A client SHOULD send `Core.Hello` and `Core.Supports.Set` as its first
-  messages after the option is on (section II.2.3).
+  messages after the option is on (section 2.1.3).
 
 Reference: the GMCP standard as documented on [mudstandards.org](https://mudstandards.org/category/gmcp)
 and the [Gammon Forum copy](https://www.gammon.com.au/gmcp). GMCP+ takes its
 framing and `Core` rules from there and does not restate them in full.
 
-### II.2.2 Framing
+### 2.1.2 Framing
 
 ```
 IAC SB 201 <body> IAC SE
@@ -37,7 +37,7 @@ body = package-name [ SP json-text ]
 1. **Package names** are ASCII and match `^[A-Z][a-z0-9]*(\.[A-Z][a-z0-9]*)*$`,
    at most 64 bytes. Each segment is one capital letter followed by lowercase
    letters or digits. Underscores and capitals inside a segment are not allowed.
-   The rule is taken from the CMCP 0.2 precursor (section I.13), and it keeps
+   The rule is taken from the CMCP 0.2 precursor (section 1.5), and it keeps
    names identical to the names a server generates from its own internal
    identifiers.
 2. After the name there is either nothing, or one space (`0x20`) and one JSON
@@ -51,11 +51,11 @@ body = package-name [ SP json-text ]
    NOT end a body on a lone `0xF0`.
 5. **Compact JSON.** Senders SHOULD produce compact JSON. Receivers MUST accept
    any valid JSON.
-6. **Size.** Each side announces the largest body it accepts (section II.4.2). The
+6. **Size.** Each side announces the largest body it accepts (section 2.3.2). The
    default when none is announced is 16 384 bytes. A receiver that gets a larger
    body MUST discard it, continue reading to `IAC SE`, and keep the connection.
 
-### II.2.3 The Core package
+### 2.1.3 The Core package
 
 GMCP+ uses `Core` exactly as the GMCP standard defines it:
 
@@ -68,22 +68,22 @@ GMCP+ uses `Core` exactly as the GMCP standard defines it:
 | `Core.KeepAlive` | client to server | Resets the server's idle timer. |
 | `Core.Goodbye "text"` | server to client | Sent before the server disconnects. |
 
-The keys in `Core.Hello` are JSON keys and are case-sensitive. See section II.2.4.
+The keys in `Core.Hello` are JSON keys and are case-sensitive. See section 2.1.4.
 
-### II.2.4 Names and case
+### 2.1.4 Names and case
 
 - **Package and message names use TitleCase:** each dot-separated segment starts
   with an uppercase letter and continues with lowercase letters or digits (for
   example `Core.Hello`, `Char.Vitals`, `GNext.Subscribe`). This is the form
   mudstandards uses for its packages (see [Core](https://mudstandards.org/gmcp/core)
-  and [Char](https://mudstandards.org/gmcp/char)). Section II.2.2 gives the exact
+  and [Char](https://mudstandards.org/gmcp/char)). Section 2.1.2 gives the exact
   pattern.
 - **Senders MUST send `GNext.*` names in TitleCase.** Receivers match all package
   names case-insensitively, so a client that receives a lowercase or mixed-case
   name from another package does not fail.
 - Some mudstandards proposals use lowercase segments (for example `mudstd.room`).
   This specification does not adopt them as GMCP+ names. They are recognised only
-  if they are adopted under their own specification (section II.2.5).
+  if they are adopted under their own specification (section 2.1.5).
 - **Name matching** is case-insensitive. The Achaea GMCP specification says so for
   module and message names. The GMCP+ reading is the same.
 - **JSON keys are case-sensitive. *Open (O1):*** mudstandards mixes forms: the
@@ -91,7 +91,7 @@ The keys in `Core.Hello` are JSON keys and are case-sensitive. See section II.2.
   `"client"` and `"version"`. This specification proposes lowercase keys, because
   the schema is the formal definition. The owner must confirm this.
 
-### II.2.5 Other packages
+### 2.1.5 Other packages
 
 Game packages such as `Char.Vitals` or `Room.Info` are defined by their own
 specifications. GMCP+ does not redefine them. A GMCP+ client treats them as
@@ -103,7 +103,7 @@ not mean the package is part of GMCP+.
 
 | Package | Specified by | Used for | Status in GMCP+ |
 |---|---|---|---|
-| `Core.*` | mudstandards (Core) | Handshake, keep-alive, ping | Required (section II.2.3) |
+| `Core.*` | mudstandards (Core) | Handshake, keep-alive, ping | Required (section 2.1.3) |
 | `Char.Base`, `Char.Name`, `Char.StatusVars` | mudstandards (Char) | Identity and static character data | Recognised |
 | `Char.Vitals` | mudstandards (Char) | Health and other live values | Recognised; a `bar` or `gauge` binding source |
 | `Char.Skills`, `Char.Items` | IRE and mudstandards | Skills and inventory | Recognised |
@@ -111,11 +111,11 @@ not mean the package is part of GMCP+.
 | `Comm.Channel` | Aardwolf, via mudstandards | Chat channels | Recognised |
 | `Group` | Aardwolf, via mudstandards | Group members | Recognised |
 | `Config` | Aardwolf, via mudstandards | Reading and changing game options | Recognised |
-| `Client.Media` | Mudlet, via mudstandards | Sound, music and video | Kept as Mudlet's file-playback model (section II.9.2) |
-| `Client.GUI` | Mudlet, via mudstandards | Automatic UI package offer after login | Open (section II.9.2) |
-| `Client.Typing` | SharpMUSH, via mudstandards | Typing indicators for the room and other scopes | **Embedded** (section II.14.2) |
-| `Char.Login` | Mudlet, via mudstandards (draft) | Sending credentials and login methods | **Embedded** with security rules (section II.14.1) |
-| `Mudstd.Frame.*` | mudstandards (proposal) | Frames: windows, docks, tabs, terminal and image content | **Adopted** as `GNext.Frame.*` (section III.6.9) |
+| `Client.Media` | Mudlet, via mudstandards | Sound, music and video | Kept as Mudlet's file-playback model (section 2.5.2) |
+| `Client.GUI` | Mudlet, via mudstandards | Automatic UI package offer after login | Open (section 2.5.2) |
+| `Client.Typing` | SharpMUSH, via mudstandards | Typing indicators for the room and other scopes | **Embedded** (section 2.6.2) |
+| `Char.Login` | Mudlet, via mudstandards (draft) | Sending credentials and login methods | **Embedded** with security rules (section 2.6.1) |
+| `Mudstd.Frame.*` | mudstandards (proposal) | Frames: windows, docks, tabs, terminal and image content | **Adopted** as `GNext.Frame.*` (section 3.2.9) |
 | `Mudstd.Resources.*` | mudstandards (proposal) | Gauges for stats (health, mana) | Candidate, overlaps with layout bindings (O8) |
 | `Mudstd.Dialog.*` | mudstandards (proposal) | Talking to NPCs; dialogue choices | Candidate (O8) |
 | `Loci.Menu`, `Loci.Hotkey` | LociTerm, via mudstandards | Server-defined menus and hotkeys | Candidate, overlaps with command catalogue (O8) |
@@ -126,9 +126,9 @@ adopted until its own specification is final.
 
 ---
 
-## II.3 Negotiating GNext
+## 2.2 Negotiating GNext
 
-### II.3.1 Announcing support
+### 2.2.1 Announcing support
 
 A GNext client announces GNext features with `Core.Supports`, as it would any
 package. The entries are `Name version` strings:
@@ -138,12 +138,12 @@ Core.Supports.Set [ "GNext.Core 1", "GNext.Cmd 1", "GNext.Subscribe 1",
                     "GNext.Layout 1", "GNext.Package 1" ]
 ```
 
-Integrity (`GNext.Integrity 1`, section II.4.2.1) is optional and negotiated the same
+Integrity (`GNext.Integrity 1`, section 2.3.2.1) is optional and negotiated the same
 way. A feature is active only when both sides advertise it. A server that does not
 see `GNext.Core` in the list MUST NOT send any `GNext.*` message except those
 the client has asked for.
 
-### II.3.2 The handshake
+### 2.2.2 The handshake
 
 ```
 client -> Core.Hello {...}
@@ -160,17 +160,17 @@ client -> GNext.Core.Client {...}
 | `server` | Optional object: name and version of the server. Informative. |
 | `features` | Object: feature name to the version the server will use, for the features both sides list. |
 | `limits` | `max_body` (bytes), `max_subs` (active subscriptions), `max_cmd_per_s` (commands per second). |
-| `commands` | Optional. The command catalogue (section II.5.2). |
-| `packages` | Optional. Packages the client may offer to install (section III.7.9). |
-| `assets` | Optional. `{origin, base}`: where the server's packages are fetched (section III.7.9). |
+| `commands` | Optional. The command catalogue (section 2.4.2). |
+| `packages` | Optional. Packages the client may offer to install (section 3.3.9). |
+| `assets` | Optional. `{origin, base}`: where the server's packages are fetched (section 3.3.9). |
 
 **`GNext.Core.Client`** (client to server) carries the client's presentation
 capabilities:
 
 | Field | Meaning |
 |---|---|
-| `classes` | Array of presentation classes the client can draw: `graphical`, `cell`, `text` (section III.6.1). |
-| `widgets` | Optional. Names of the optional widgets the client implements (section III.6.4). Core widgets are never listed. |
+| `classes` | Array of presentation classes the client can draw: `graphical`, `cell`, `text` (section 3.2.1). |
+| `widgets` | Optional. Names of the optional widgets the client implements (section 3.2.4). Core widgets are never listed. |
 | `max_body` | Optional. The largest body the client accepts, if it differs from the default. |
 
 Colour depth and character encoding are not sent here. They come from telnet:
@@ -178,23 +178,23 @@ the server reads them from the TTYPE cycle (MTTS bit field, ANSI, UTF-8, 256
 colours, truecolor) and from the CHARSET option. Telnet reports what the client
 claims to render. `GNext.Core.Client` reports what it can draw, which telnet cannot.
 
-A server MUST choose layout variants (section III.6.3) using `GNext.Core.Client` and
+A server MUST choose layout variants (section 3.2.3) using `GNext.Core.Client` and
 the telnet colour and encoding answers. A client that sends no `GNext.Core.Client`
 is treated as `classes: ["text"]`.
 
-### II.3.3 Changing features
+### 2.2.3 Changing features
 
 A client changes its features with `Core.Supports.Add` or `Core.Supports.Remove`.
 The server MUST send a new `GNext.Core.Welcome` after any change to a `GNext.*`
 entry. The new Welcome replaces the previous one. Subscriptions and places that
 depend on a removed feature MUST be ended by the server, and the server SHOULD say
-so in a `GNext.Event` (section II.4.4).
+so in a `GNext.Event` (section 2.3.4).
 
 ---
 
-## II.4 Live data and subscriptions (`GNext.Subscribe`)
+## 2.3 Live data and subscriptions (`GNext.Subscribe`)
 
-### II.4.1 Subscriptions
+### 2.3.1 Subscriptions
 
 | Message | Direction | Meaning |
 |---|---|---|
@@ -215,7 +215,7 @@ on it. The rules (normative):
 3. A session ends when the server restarts, or when the server drops it. The subscriptions
    of an ended session are gone.
 4. A new session starts with an empty set. `GNext.Core.Welcome` then sends the snapshot the
-   client needs, including its current place (section II.4.5) and the packages it should
+   client needs, including its current place (section 2.3.5) and the packages it should
    subscribe to.
 
 The client never assumes that a subscription survived: after any connect it reads the
@@ -225,11 +225,11 @@ The client never assumes that a subscription survived: after any connect it read
 MAY apply a higher floor and MUST report the interval it granted in
 `GNext.Subscribed`. `args` are package-defined. Unknown args are ignored.
 
-A server MUST answer a subscription with a full snapshot (section II.4.2), then send
+A server MUST answer a subscription with a full snapshot (section 2.3.2), then send
 updates. A server MUST NOT send data for a package the client has not subscribed
 to.
 
-### II.4.2 Data messages
+### 2.3.2 Data messages
 
 Every data message of a subscribed package carries exactly one payload key, which
 says what kind of message it is, and an optional time:
@@ -252,20 +252,20 @@ Merge-patch rules (RFC 7386): objects merge recursively, a `null` value deletes 
 key, and arrays and scalars replace. Package documents SHOULD use keyed maps, not
 arrays, where entries have identity, so that a patch can address one entry.
 
-**Plain client rules.** A client that has not negotiated integrity (section II.4.2.1)
+**Plain client rules.** A client that has not negotiated integrity (section 2.3.2.1)
 relies on TCP for order and delivery.
 
 | Message | Condition | Action |
 |---|---|---|
 | `f` | any | Replace the document. |
 | `p` | a document is held | Apply the patch. |
-| `p` | no document is held | Drop it, and request a snapshot (section II.4.2.1, resync). |
+| `p` | no document is held | Drop it, and request a snapshot (section 2.3.2.1, resync). |
 
 **Resync.** `GNext.Resync {"pkg": "Char.Vitals"}` (client to server) asks for a
 snapshot. A client SHOULD send at most one resync per package per second. A server
 MUST answer a resync for a subscribed package with a snapshot.
 
-### II.4.2.1 Integrity (optional feature GNext.Integrity)
+### 2.3.2.1 Integrity (optional feature GNext.Integrity)
 
 Integrity adds a counter to every data message, so a receiver can detect a gap,
 a duplicate or stale data, and so that a relay that drops or reorders messages can be
@@ -274,7 +274,7 @@ detected. It is an optional feature, and it is negotiated.
 **Negotiation.** A client that implements integrity announces `GNext.Integrity 1`
 with `Core.Supports`. The server MUST send the counter only on connections where the
 client has announced it. A client that has announced it MUST accept the counter.
-A client that has not announced it receives the plain form of section II.4.2.
+A client that has not announced it receives the plain form of section 2.3.2.
 
 **The counter.** With integrity on, every data message also carries `q`:
 
@@ -336,24 +336,24 @@ that package.
 
 **Relays.** A relay that may drop or reorder messages SHOULD announce integrity.
 
-### II.4.3 Events
+### 2.3.3 Events
 
 `GNext.Event {type, level?, text?, data?, t?}` (server to client) reports one-off
 happenings. Events carry no `seq`. Event types are defined by the package that
 emits them. Clients SHOULD show unknown event types as text.
 
-### II.4.4 Event examples and notices
+### 2.3.4 Event examples and notices
 
 A server uses `GNext.Event` with `type: "notice"` to tell the player something the
 client should show as a line of text. Clients MUST show notices even if they do
 not draw a layout.
 
-### II.4.5 Places (`Player.Place`)
+### 2.3.5 Places (`Player.Place`)
 
 The client needs to know where the player is, so it can choose the views to show. That
 is state, not a happening, so it is a data package, `Player.Place`, and not a message
-stream. It is subscribed like any package (section II.4.1), its snapshot comes on subscribe,
-and each change is a patch (section II.4.2).
+stream. It is subscribed like any package (section 2.3.1), its snapshot comes on subscribe,
+and each change is a patch (section 2.3.2).
 
 ```json
 {"places": [
@@ -367,16 +367,16 @@ Each entry of `places` has:
 
 | Field | Meaning |
 |---|---|
-| `kind` | The game's name for the kind of place. The specification defines no kinds. A game uses its own names, and routes (section III.6.18) match on them. |
+| `kind` | The game's name for the kind of place. The specification defines no kinds. A game uses its own names, and routes (section 3.2.18) match on them. |
 | `id` | The identifier of the place, unique within its kind. |
 | `label` | Optional. The name the player sees. |
 | `ship` | Optional. The `id` of the ship the place is on. |
-| `theme` | Optional. A suggested look (section III.6.19). The client may ignore it. |
+| `theme` | Optional. A suggested look (section 3.2.19). The client may ignore it. |
 
 **Rules (normative).**
 
 1. **Order.** `places` is replaced as a whole on each change, because an array is replaced
-   whole in a merge patch (section II.4.2). The sequence number of section II.4.2 orders the
+   whole in a merge patch (section 2.3.2). The sequence number of section 2.3.2 orders the
    changes, so no separate counter is needed.
 2. **Only the game changes it.** The server sets places when the player moves, mans a
    console, boards or leaves a ship, or is moved by an admin or a script. The client
@@ -384,21 +384,21 @@ Each entry of `places` has:
 3. **Empty is valid.** An empty `places` list means the player is in no place with a
    screen. The client shows only the textport.
 4. **Text is never replaced.** A place changes the screens, never the textport
-   (section III.6.13).
-5. **Closing is local.** Hiding a screen (screen-off, section III.6.13) sends nothing. The
+   (section 3.2.13).
+5. **Closing is local.** Hiding a screen (screen-off, section 3.2.13) sends nothing. The
    game decides when a place ends, by changing `places`.
 6. **Requirements.** A client subscribes to `Player.Place` only if it advertised
-   `GNext.Layout` (section II.3.1).
+   `GNext.Layout` (section 2.2.1).
 7. **Remembered choice.** The client remembers the player's presentation choice for each
    place, keyed by game origin, `kind` and `id`, and offers it again when the place
-   returns. A new place uses the `layout_mode` default (section III.6.14).
+   returns. A new place uses the `layout_mode` default (section 3.2.14).
 
 
 ---
 
-## II.5 Commands (`GNext.Cmd`)
+## 2.4 Commands (`GNext.Cmd`)
 
-### II.5.1 Messages
+### 2.4.1 Messages
 
 ```json
 -> GNext.Cmd {"id": 17, "cmd": "item.get", "args": {"item": "42"}, "epoch": 1}
@@ -419,7 +419,7 @@ Reply fields: `id`, `ok`. On failure: `err` (code), optional `hint` (text for
 the player), optional `hint_cmd` (a typed command that fixes the problem). On
 success: optional `result` object.
 
-### II.5.2 The catalogue
+### 2.4.2 The catalogue
 
 `GNext.Core.Welcome.commands` lists the verbs the client may send. Each entry has:
 
@@ -434,7 +434,7 @@ success: optional `result` object.
 The server re-validates every command. Client-side validation only avoids pointless
 sends.
 
-### II.5.3 Error codes
+### 2.4.3 Error codes
 
 | Code | Meaning |
 |---|---|
@@ -447,14 +447,14 @@ sends.
 
 ---
 
-## II.9 Compatibility
+## 2.5 Compatibility
 
-### II.9.1 GMCP-only clients
+### 2.5.1 GMCP-only clients
 
 A client that does not advertise `GNext.Core` sees only GMCP. A server MUST NOT
 send any `GNext.*` message to a client that did not advertise it.
 
-### II.9.2 Packages from other lineages
+### 2.5.2 Packages from other lineages
 
 A client MAY accept the Mudlet `Client.*` packages below as aliases. Each alias keeps
 the meaning Mudlet gives it, and each is described here so an implementer does not need
@@ -463,9 +463,9 @@ Mudlet's own documentation.
 **`Client.GUI`.** The server sends `Client.GUI {"version": 1, "url": "https://..."}`
 after login. The client treats it as an offer to install a package:
 
-1. The client fetches the URL under the rules of section III.7.9 (`https`, and the game's
+1. The client fetches the URL under the rules of section 3.3.9 (`https`, and the game's
    origin unless the player allows another host).
-2. If the archive is a `.gnpk` or `.wpk` package, it follows section III.7: verification,
+2. If the archive is a `.gnpk` or `.wpk` package, it follows section 3.3: verification,
    pinning, and the player's consent.
 3. If the archive is a Mudlet `.mpackage`, the client handles it under its own Mudlet
    compatibility path. That path is outside this specification.
@@ -513,26 +513,26 @@ the media that match the fields given:
 | `key` | A handle, used to stop or replace the playing media. |
 | `caption` | Text to show the player. |
 
-`Client.Media` is separate from `GNext.Sound` (section II.14.3). It is not subject to the
+`Client.Media` is separate from `GNext.Sound` (section 2.6.3). It is not subject to the
 category and event rules, but a client SHOULD route it through the master volume and
-mute, as section II.14.3 says.
+mute, as section 2.6.3 says.
 
 Each alias is documented here with its source before it is implemented.
 
-### II.9.3 Unknown packages
+### 2.5.3 Unknown packages
 
 A client MUST ignore a package it does not know, as GMCP requires. It MUST NOT
 disconnect or report an error to the player for an unknown package.
 
 ---
 
-## II.14 Embedded packages
+## 2.6 Embedded packages
 
 GMCP+ embeds the packages below. Each is defined here, not by reference, so a
 client that implements GMCP+ implements them as written. Names are TitleCase, as
-in section II.2.4. Each one also accepts its mudstandards name as an alias.
+in section 2.1.4. Each one also accepts its mudstandards name as an alias.
 
-### II.14.1 Char.Login
+### 2.6.1 Char.Login
 
 Source: the Mudlet-hosted draft on [mudstandards.org](https://mudstandards.org/gmcp/char_login).
 This is a draft in its source. GMCP+ takes its message shapes and adds the
@@ -567,7 +567,7 @@ also offer `password-credentials`.
 6. **Results are text.** A server MUST NOT put a password or a password hint in
    `message`.
 
-### II.14.2 Client.Typing
+### 2.6.2 Client.Typing
 
 Source: the SharpMUSH proposal on [mudstandards.org](https://mudstandards.org/gmcp/client_typing).
 GMCP+ takes the simple implementation, with the scope mechanism and Settings
@@ -603,12 +603,12 @@ version 1 MUST still work with a server that offers version 2.
 5. A client MUST send `stopped` when the idle time passes, and when the player
    sends or cancels the line.
 
-### II.14.3 GNext.Sound
+### 2.6.3 GNext.Sound
 
 `GNext.Sound` is GMCP+'s semantic sound model. The server names an event; the
 client decides what the event sounds like, from a sound map and the player's own
 choices. The server never names a file. For the file-playback model that Mudlet
-and MSP use, see `Client.Media` (section II.9.2). The two are separate and both may
+and MSP use, see `Client.Media` (section 2.5.2). The two are separate and both may
 be used.
 
 **Messages.**
@@ -656,7 +656,7 @@ Parameters are numbers from 0 to 1 unless the event says otherwise. For example,
 `impact.hit` takes `damage`, and a client scales its loudness and choice of sound
 with it.
 
-**Sound maps and packs.** A sound pack is a signed package (section III.7) that
+**Sound maps and packs.** A sound pack is a signed package (section 3.3) that
 contains audio files and a sound map. The map links events to files, with
 optional loop, volume, staging (a sound that changes over time) and variants. A
 pack may include a synthesiser recipe for events it does not supply a file for.
@@ -733,37 +733,37 @@ subject to the category and event rules above.
 | `abi_mismatch` | `GNext.Support.Report` | A library binds to a host ABI the client does not implement. |
 | `not_implemented` | `GNext.Support.Report` | Something the client does not implement. |
 | `refused`, `running`, `failed` | `GNext.Package.State` | The outcome for a package. |
-| `missing_function` | `GNext.Support.Report` | A layout names a function the entry does not export (section III.7.12). |
-| `unknown_easing` | `GNext.Support.Report` | An easing outside the version-1 vocabulary (section III.6.17). |
-| `unsupported_property` | `GNext.Support.Report` | A transition names a property that is not animatable (section III.6.17). |
-| `transition_cycle` | `GNext.Support.Report` | `after` references form a cycle (section III.6.17). |
-| `limit_exceeded` | `GNext.Support.Report` | A layout or callback is over a declared limit (sections III.6.17 and III.7.12). |
-| `unsupported_animation` | `GNext.Support.Report` | The client does not claim the `animation` feature set (section III.6.17). |
-| `missing_theme` | `GNext.Support.Report` | A suggested or chosen look is not installed; the default is used (section III.6.19). |
-| `script_error` | `GNext.Support.Report` | A callback raised an error; it is logged and counted (section III.7.12). |
-| `callback_disabled` | `GNext.Support.Report` | A callback was disabled after three errors in ten seconds (section III.7.12). |
-| `denied`, `too_large`, `not_permitted` | `GNext.Package.Upload.Deny` | The server refuses an upload (section III.7.14). |
+| `missing_function` | `GNext.Support.Report` | A layout names a function the entry does not export (section 3.3.12). |
+| `unknown_easing` | `GNext.Support.Report` | An easing outside the version-1 vocabulary (section 3.2.17). |
+| `unsupported_property` | `GNext.Support.Report` | A transition names a property that is not animatable (section 3.2.17). |
+| `transition_cycle` | `GNext.Support.Report` | `after` references form a cycle (section 3.2.17). |
+| `limit_exceeded` | `GNext.Support.Report` | A layout or callback is over a declared limit (sections 3.2.17 and 3.3.12). |
+| `unsupported_animation` | `GNext.Support.Report` | The client does not claim the `animation` feature set (section 3.2.17). |
+| `missing_theme` | `GNext.Support.Report` | A suggested or chosen look is not installed; the default is used (section 3.2.19). |
+| `script_error` | `GNext.Support.Report` | A callback raised an error; it is logged and counted (section 3.3.12). |
+| `callback_disabled` | `GNext.Support.Report` | A callback was disabled after three errors in ten seconds (section 3.3.12). |
+| `denied`, `too_large`, `not_permitted` | `GNext.Package.Upload.Deny` | The server refuses an upload (section 3.3.14). |
 
 ## Appendix E. Registry of event types
 
 | Event type | Sent by | Meaning |
 |---|---|---|
-| `notice` | any server | A line of text for the player (section II.4.4). |
-| `frame.opened`, `frame.closed`, `frame.resized` | client, as `GNext.Frame.*` | Frame events (section III.6.9). These are messages, not `GNext.Event` types. |
+| `notice` | any server | A line of text for the player (section 2.3.4). |
+| `frame.opened`, `frame.closed`, `frame.resized` | client, as `GNext.Frame.*` | Frame events (section 3.2.9). These are messages, not `GNext.Event` types. |
 
 Packages define their own event types in their own namespace. A client that does not
-recognise an event type shows it as text (section II.4.3).
+recognise an event type shows it as text (section 2.3.3).
 
 ## Appendix F. Registry of telnet capability bits
 
-The client reports these in MTTS, the terminal type answer (section II.3.2). The bits add
+The client reports these in MTTS, the terminal type answer (section 2.2.2). The bits add
 up to the value the client sends, as the MTTS standard describes.
 
 | Bit | Name | Use in GMCP+ |
 |---|---|---|
 | 1 | ANSI | Colour tier `ansi16` (with no bit 8). |
 | 2 | VT100 | Not used. |
-| 4 | UTF-8 | Character encoding (section II.3.2). |
+| 4 | UTF-8 | Character encoding (section 2.2.2). |
 | 8 | 256 colours | Colour tier `ansi256`. |
 | 16 | Mouse tracking | Mouse input. |
 | 32 | OSC colour palette | Not used. |
@@ -774,4 +774,4 @@ up to the value the client sends, as the MTTS standard describes.
 | 1024 | MSLP | Clickable links. |
 | 2048 | SSL | Encryption on the connection. |
 
-A client with no ANSI bit has colour tier `mono` (section III.6.14).
+A client with no ANSI bit has colour tier `mono` (section 3.2.14).
