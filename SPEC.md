@@ -1591,6 +1591,40 @@ the core API, and a client that cannot resolve cairn still runs the core API.
 
 ---
 
+### 7.13 Caching
+
+A client keeps every package it has verified, and it reuses them. It does not download a
+package again because a session began, a connection was made, or a game was revisited.
+
+**Rules (normative).**
+
+1. **Key.** A cached archive is keyed by origin, `sha256` and package `id`. Two archives
+   with the same `sha256` are the same bytes, so the key is exact. The address of a
+   cached archive is its hash (section 7.9), so a cached file can never be stale.
+2. **Reuse before fetch.** Before fetching, a client checks the cache for the offer's
+   `sha256`. A hit is verified again (section 7.7) and used. A client MUST NOT fetch an
+   archive it already holds under that hash.
+3. **No conditional refetch.** An archive at a hash address is never revalidated. A
+   client MAY revalidate an optional listing (`index.json`, or the welcome's `packages`)
+   with a conditional request. It MUST NOT re-download an archive because the listing
+   was revalidated.
+4. **Verify on every use.** The hash and the signature are checked when a package is
+   loaded from the cache, not only when it was first fetched. A cached archive that
+   fails either check is deleted and reported under section 7.11, and the client fetches
+   a fresh copy.
+5. **Start without the network.** A client starts a package from its cache when the
+   package is pinned (section 7.6) and the cache holds its `sha256`. It does not wait
+   for the server to offer it again.
+6. **Eviction.** A client MUST NOT evict a package that is running, or that is pinned by
+   an installed package. Otherwise it evicts least recently used archives, within a size
+   limit the player can set. Evicted packages are fetched again when offered.
+7. **Per origin.** Archives from different origins are kept apart, so a package from one
+   game cannot satisfy a request from another.
+8. **Location.** The cache is in the client's own user data folder, never in a package
+   folder, and never shared across players on the same machine.
+
+---
+
 ## 8. Security
 
 ### 8.1 Threats
@@ -1764,6 +1798,7 @@ A conformance test set will accompany the specification (open question O7).
 - **2026-12-05.** Device switches and view targeting are capability-first. A client-specific switch or view is permitted only where capabilities cannot tell clients apart, and must have a capability-based fallback.
 - **2026-12-05.** Data integrity (the counter `q`, section 4.2.1) is an optional feature, `GNext.Integrity`. Plain data messages (section 4.2) are the default.
 - **2026-12-05.** cairn is the standard library. Partial implementations declare feature sets (section 6.11).
+- **2026-12-05.** Packages are cached by origin and hash, verified on every load, and never refetched at an address they already have (section 7.13).
 - **2026-12-05.** Script entries use only the standard language and the core API (section 7.12). cairn is optional and never required by an entry.
 - **2026-12-05.** Animation is declared in the layout (`<transition>`, `<state>`, `<animate>`) and carried out by the cairn `animation` feature set through `cairn.anim`. Packages ship no tween code. Section 6.17.
 
