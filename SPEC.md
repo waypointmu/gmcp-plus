@@ -408,7 +408,7 @@ A `context` has:
 | `type` | `console`, `room`, `event` or `dock` (core types), or a type a package defines in its own namespace. |
 | `id` | The identifier of the thing the context is about (for example the console's name). |
 | `label` | Optional. The name the player sees. |
-| `view` | Optional. The `id` of a view the package offers, or its logical `name`. A name selects the best matching view with that name (section 6.14). |
+| `view` | Optional. The `name` of a view the package offers. The client chooses among that view's alternatives (section 6.14). |
 
 ```json
 {"rev": 3, "op": "push", "context": {"type": "console", "id": "helm", "label": "Helm", "view": "console-gui"}}
@@ -810,7 +810,7 @@ content of its parent node.
 </gauge>
 ```
 
-**Audience.** A view (section 7.3) declares its `audience`:
+**Audience.** A layout alternative inside a view (section 7.3) declares its `audience`:
 
 - `all` (the default): usable by any client whose capabilities meet the view's
   `requires`.
@@ -827,9 +827,9 @@ rule.
 **Resolution (normative).** For each view the client uses the first of these that
 matches:
 
-1. A `client` view whose `for` equals the name the client sent in `Core.Hello`,
+1. A `client` alternative whose `for` equals the name the client sent in `Core.Hello`,
    compared without regard to case.
-2. An `all` view whose `requires` the client meets.
+2. An `all` alternative whose `requires` the client meets.
 3. The text panel list (section 6.8), if the package has one.
 4. Otherwise the view is not shown, and the client reports it (section 7.11).
 
@@ -879,15 +879,14 @@ views that match it, and uses the most specific one. A view is more specific whe
 it lists more tokens. Views with the same number of tokens are tried in document
 order. A view with `audience="client"` (section 6.12) is tried first.
 
-**Logical names.** Several views may share a `name`, such as `console`, when they serve
-the same purpose for different capabilities. A request by name, such as a context whose
-`view` is `console` (section 4.5), means the best matching view with that name: the
-client takes the matching view with the most tokens (above), and then the first in
-document order. A request by `id` names exactly one view. The server does not need to
-know which capabilities the client has.
+**Views and alternatives.** A view is a named unit: a `<view name="...">` holds one or
+more `<layout>` alternatives, each with its own `requires` (section 7.3). A request names
+the view, and the client chooses among that view's alternatives. The server does not need
+to know which alternative the client gets. The alternatives are matched by the most
+specific rule above, and a `<layout>` with `audience="client"` is tried first.
 
-**Floor (normative).** A package that offers a `cell` or `graphical` view MUST also
-offer a view that needs no class and no colour token, `requires=""`. The client uses
+**Floor (normative).** A view that offers a `cell` or `graphical` alternative MUST also
+offer an alternative that needs no class and no colour token, `requires=""`. The client uses
 that view when no richer view matches. A package with only a `text` view needs no
 floor, because the text view already works everywhere.
 
@@ -1026,12 +1025,12 @@ exceeded:
   </entries>
   <subscribe pkg="Char.Vitals"/>
   <views>
-    <view id="console-gui" name="console" kind="layout" file="layouts/console-gui.layout.xml"
-          audience="all" requires="graphical layout widgets"/>
-    <view id="console-tui" name="console" kind="layout" file="layouts/console-tui.layout.xml"
-          audience="all" requires="cell widgets"/>
-    <view id="console-panels-alt" kind="widgets" file="layouts/console-panels-alt.xml"
-          audience="client" for="ExampleClient"/>
+    <view name="console">
+      <layout file="layouts/console-gui.layout.xml" requires="graphical layout widgets"/>
+      <layout file="layouts/console-tui.layout.xml" requires="cell widgets"/>
+      <layout file="layouts/console-panels-alt.xml" audience="client" for="ExampleClient"/>
+      <layout file="layouts/console-floor.xml" requires=""/>
+    </view>
   </views>
   <panels> ... </panels>
   <permission name="fs.read" reason="Save your window layout"/>
@@ -1046,7 +1045,7 @@ exceeded:
 | `requires` | The GNext edition and API version needed, and the features that MUST be present for the whole package. Libraries are declared by each entry point (section 7.4), not here. |
 | `entries` | The script entry points, in order of preference, each with `lang`, `file`, `requires` and `priority` (section 7.4). |
 | `subscribe` | Data packages the package needs while it runs. |
-| `views` | The views the package offers: each with an `id`, an optional logical `name` shared by views that serve the same purpose, a `kind` (`layout`, `widgets` or `panels`), a `file`, an `audience` (`all` or `client`), `requires` (feature sets and classes), and `for` when the audience is a client (section 6.12). |
+| `views` | The views the package offers. Each `<view name>` holds `<layout>` alternatives. A `<layout>` has a `file` (or inline content), an `audience` (`all` or `client`), `requires` (tokens, section 6.14), and `for` when the audience is one client (section 6.12). A `kind` of `widgets` marks a predefined widget set. |
 | `panels` | The panel list (section 6.8). |
 | `permission` | A capability the package asks for. See section 8.3. |
 
@@ -1767,6 +1766,7 @@ They are examples, not conformance tests (open question O7).
   with a richer view (section 6.14).
 - **Textport.** The game's text pane. Always drawn (section 6.13).
 - **Integrity counter, `q`.** The counter that packs epoch and sequence (section 4.2.1).
-- **Audience.** Who may use a view: `all` or one named client (section 6.12).
+- **View.** A named unit that holds layout alternatives (section 7.3).
+- **Audience.** Who may use a layout alternative: `all` or one named client (section 6.12).
 - **Console.** A place in the game the player can man. A context of type `console`
   (section 4.5).
