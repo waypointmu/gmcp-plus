@@ -154,12 +154,12 @@ not mean the package is part of GMCP+.
 | `Config` | Aardwolf, via mudstandards | Reading and changing game options | Recognised |
 | `Client.Media` | Mudlet, via mudstandards | Sound, music and video | Open (section 9.2) |
 | `Client.GUI` | Mudlet, via mudstandards | Automatic UI package offer after login | Open (section 9.2) |
-| `Client.Typing` | SharpMUSH, via mudstandards (proposal) | "Typing" indicators | Recognised only |
+| `Client.Typing` | SharpMUSH, via mudstandards | Typing indicators for the room and other scopes | **Embedded** (section 14.2) |
+| `Char.Login` | Mudlet, via mudstandards (draft) | Sending credentials and login methods | **Embedded** with security rules (section 14.1) |
 | `Mudstd.Frame.*` | mudstandards (proposal) | Frames: windows, docks, tabs, terminal and image content | **Adopted** as `GNext.Frame.*` (section 6.9) |
 | `Mudstd.Resources.*` | mudstandards (proposal) | Gauges for stats (health, mana) | Candidate, overlaps with layout bindings (O9) |
 | `Mudstd.Dialog.*` | mudstandards (proposal) | Talking to NPCs; dialogue choices | Candidate (O9) |
 | `Loci.Menu`, `Loci.Hotkey` | LociTerm, via mudstandards | Server-defined menus and hotkeys | Candidate, overlaps with command catalogue (O9) |
-| `Gmcp.Overland.Map` | a Mudlet package | Coloured ASCII maps | Recognised only |
 | `MSDP` over GMCP | Mudhalla, via mudstandards | MSDP variables inside GMCP | Recognised, not defined |
 
 Mudstandards marks many of these as proposals. A proposal is recognised but not
@@ -811,7 +811,86 @@ A conformance test set will accompany the specification (section 12).
   specification. Its format is JSON (owner decision, 2026-12-05). This
   specification does not define it.
 - **O8. Conformance suite.** Who maintains it, and where it lives.
-- **O9. Overlapping mudstandards packages.** `Mudstd.Frame` is adopted (section 6.9). `Webview.Open` is refused (section 8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
+- **O9. Overlapping mudstandards packages.** Embedded in 1.0: `Char.Login` and `Client.Typing` (section 14). Not embedded: `Discord` and `Overland`, which packages can declare themselves. `Mudstd.Frame` is adopted (section 6.9). `Webview.Open` is refused (section 8). Still open: `Mudstd.Resources.*` (whether its definitions become the shared metadata for bars and gauges), `Mudstd.Dialog.*` (dialogue topics, which carry typed commands), and `Loci.Menu` and `Loci.Hotkey` (which overlap with the command catalogue).
+
+---
+
+## 14. Embedded packages
+
+GMCP+ embeds the packages below. Each is defined here, not by reference, so a
+client that implements GMCP+ implements them as written. Names are TitleCase, as
+in section 2.4. Each one also accepts its mudstandards name as an alias.
+
+### 14.1 Char.Login
+
+Source: the Mudlet-hosted draft on [mudstandards.org](https://mudstandards.org/gmcp/char_login).
+This is a draft in its source. GMCP+ takes its message shapes and adds the
+security rules below. Where the source and these rules differ, these rules apply.
+
+**Messages.**
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `Char.Login.Default {type, location?}` | server to client | The login methods the server supports, in order of preference. `type` is one or more of `password-credentials` and `oauth`. `location` is required for `oauth`. Sent after `Core.Supports.Set` lists `Char.Login 1`, or once telnet negotiation completes. |
+| `Char.Login.Credentials {account?, password?}` | client to server | The character or account name, and the password. An empty object `{}` means the client does not know them. |
+| `Char.Login.Result {success, message?}` | server to client | Whether the attempt worked. `success` may be a string for older drivers. `message` is required on failure. |
+
+OAuth is not specified in this version. A server that offers `oauth` only SHOULD
+also offer `password-credentials`.
+
+**Security rules (normative).**
+
+1. **Origin.** A client MUST send credentials only on the connection the player
+   opened to that game. It MUST NOT send them to any other host, including a host
+   named in `location`.
+2. **Consent.** A client MUST NOT send credentials unless the player has either
+   answered a prompt for this game, or saved them for this game in the client's
+   settings. A server MUST NOT be able to trigger a login silently.
+3. **Plaintext.** Before it sends a password on a connection without TLS, a
+   client MUST warn the player and ask again.
+4. **No retention in output.** A client MUST NOT echo a password, write it to a
+   log, a transcript, scrollback or history, or show it in a notice. It MUST NOT
+   place it in a `Char.Login.Result` display.
+5. **No guessing.** A server MUST NOT request credentials it does not need. A
+   client that has no credentials MUST answer with `Char.Login.Credentials {}`.
+6. **Results are text.** A server MUST NOT put a password or a password hint in
+   `message`.
+
+### 14.2 Client.Typing
+
+Source: the SharpMUSH proposal on [mudstandards.org](https://mudstandards.org/gmcp/client_typing).
+GMCP+ takes the simple implementation, with the scope mechanism and Settings
+from the proposal, and adopts the advanced implementation as optional.
+
+**Scopes.** A player can type to a scope. `Client.Typing.Local` is the room, and
+is the only scope every embedding server supports. A server MAY add others
+(channels, a scene, the whole game), and lists each one in `Core.Supports`.
+
+**Messages (simple implementation).**
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `Client.Typing.Settings {version?, repeat?, idle?}` | server to client | The server takes part. `repeat` is seconds between repeats while typing (default 10). `idle` is seconds without a keystroke before typing stops (default 10). |
+| `Client.Typing.Local.Prefixes [..]` | server to client | Commands that count as typing in the room (for example `say` and `pose`). Without it, every line counts. |
+| `Client.Typing.Local.State {state}` | client to server | The player started, is still, or stopped typing a line to the room. `state` is `started`, `still` or `stopped`. |
+| `Client.Typing.Local.Event {player, state}` | server to client | Another player in the room started or stopped typing. |
+
+The advanced implementation (`version` 2) adds scopes beyond the room, and the
+`Listen` and `Pattern` commands from the proposal. A client that supports only
+version 1 MUST still work with a server that offers version 2.
+
+**Rules (normative).**
+
+1. A client MUST NOT send `Client.Typing.Local.State` until it has received
+   `Client.Typing.Settings` on this connection.
+2. A server MUST NOT send a scope's messages to a client that did not list that
+   scope.
+3. **Privacy.** A client MUST send only the state. It MUST NOT send the text the
+   player types, or any part of it, in any typing message.
+4. The player controls whether typing indicators are sent, and whether the
+   client shows them. The default is off for a new game.
+5. A client MUST send `stopped` when the idle time passes, and when the player
+   sends or cancels the line.
 
 ---
 
@@ -830,6 +909,8 @@ A conformance test set will accompany the specification (section 12).
 | `GNext.Frame.Support`, `GNext.Frame.Open`, `GNext.Frame.Close` | both | 6.9 |
 | `GNext.Frame.Terminal`, `GNext.Frame.Image` | server to client | 6.9 |
 | `GNext.Frame.Opened`, `GNext.Frame.Closed`, `GNext.Frame.Resized` | client to server | 6.9 |
+| `Char.Login.Default`, `Char.Login.Credentials`, `Char.Login.Result` | both | 14.1 |
+| `Client.Typing.Settings`, `Client.Typing.Local.Prefixes`, `Client.Typing.Local.State`, `Client.Typing.Local.Event` | both | 14.2 |
 
 ## Appendix B. Relationship to the CMCP precursor
 
